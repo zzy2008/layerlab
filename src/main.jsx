@@ -2,11 +2,15 @@ import { StrictMode, useEffect, useRef, useState, useSyncExternalStore } from 'r
 import { createRoot } from 'react-dom/client';
 import { lessons } from './data/lessons.js';
 import { groups } from './data/groups.js';
-import { groupFor, lessonsFor, searchLessons } from './data/search.js';
+import { entries, entryHref, groupFor, lessonsFor, matchReason, searchLessons } from './data/search.js';
+import { Reference } from './components/Reference.jsx';
+import { glossary } from './data/glossary.js';
 import { Icon, Brand } from './components/Icon.jsx';
 import { Viewer } from './components/Viewer.jsx';
 import { Directory } from './components/Directory.jsx';
 import { Search } from './components/Search.jsx';
+import { SliceComparison } from './components/SliceComparison.jsx';
+import { ThemeSwitch } from './components/ThemeSwitch.jsx';
 import './styles.css';
 
 function subscribe(notify) {
@@ -40,12 +44,12 @@ function Index({group,query}) {
     <div className="crumb"><a href="#home">设置总览</a> / {group?.name || '参数索引'}</div>
     <h1>{group?.name || '参数索引'}</h1>
     <p className="lede">{group?.brief || '按软件名称、常见别名或配置键查找设置。'}</p>
-    <Search value={term} onChange={setTerm} placeholder={group ? '搜索本组参数' : '搜索全部 12 项参数'}/>
+    <Search value={term} onChange={setTerm} placeholder={group ? '搜索本组参数' : '搜索全部 '+entries.length+' 项参数'}/>
     <div className="results">{groups.map(g => {
       const found = results.filter(l => l.group===g.id);
       if (!found.length) return null;
-      return <section key={g.id}><h2>{g.parent}</h2>{found.map(l => <a className="result" key={l.id} href={'#lesson/'+l.id}>
-        <div><strong>{l.name}</strong><code>{l.keys[0]}</code></div><Icon name="next"/></a>)}</section>;
+      return <section key={g.id}><h2>{g.parent}</h2>{found.map(l => <a className="result" key={l.id} href={entryHref(l)}>
+        <div><strong>{l.name}</strong><code>{l.keys[0]}</code>{matchReason(term,l.id) && <p className="reason">{matchReason(term,l.id)}</p>}</div><small className="entry-kind">{l.condition ? '简明释义' : '交互演示'}</small><Icon name="next"/></a>)}</section>;
     })}</div>
     {!results.length && <p className="empty" role="status">未找到匹配项。可以试试“层厚”“床温”或“墙层数”。</p>}
   </section>;
@@ -63,6 +67,7 @@ function Lesson({lesson}) {
         <div className="keys">配置键 {lesson.keys.map(k=><code key={k}>{k}</code>)}</div>
       </div>
     </div>
+    <SliceComparison id={lesson.id}/>
     <section className="related"><h2>继续查阅</h2><div className="chips">{related.map(l=><a key={l.id} href={'#lesson/'+l.id}>{l.name}</a>)}<a href="#index">全部参数</a></div></section>
   </article>;
 }
@@ -72,10 +77,10 @@ function Guide({element}) {
     if(e.clientX<bounds.left||e.clientX>bounds.right||e.clientY<bounds.top||e.clientY>bounds.bottom)e.currentTarget.close();
   }}}>
     <div className="section-bar"><h2 id="guide-title">使用指南</h2><button className="plain-icon" aria-label="关闭指南" onClick={()=>element.current.close()}><Icon name="close"/></button></div>
-    <h3>找到软件里的选项</h3><p>在目录中选择耗材或工艺分组，也可以直接搜索“层高”、Layer height 或 layer_height。在电脑上按 / 可聚焦搜索。</p>
-    <h3>在同一视角切换典型值</h3><p>拖动旋转模型，点击档位比较变化。在电脑上可用滚轮缩放，或聚焦模型后用方向键旋转、加减键缩放、Home 键复位。层纹经过放大以方便观察。</p>
+    <h3>找到软件里的选项</h3><p>在目录中选择耗材或工艺分组，也可以直接搜索“层高”、Layer height 或 layer_height。在电脑上按 / 可聚焦搜索。输入“拉丝”或“支撑难拆”，可以查看相关设置与判断线索。</p>
+    <h3>在同一视角切换典型值</h3><p>拖动旋转模型，点加减按钮缩放，再点档位比较同一处细节。在电脑上可用滚轮缩放，或聚焦模型后用方向键旋转、加减键缩放、Home 键复位。层纹经过放大以方便观察。</p>
     <h3>回到切片软件验证</h3><p>选择匹配的设备、耗材和打印板预设，一次调整一项，重新切片，比较路径、耗时和用料。</p>
-    <p className="sources">中文名称参考 Bambu Studio 2.9.2。<a href="https://github.com/bambulab/BambuStudio/blob/master/src/libslic3r/PrintConfig.cpp" target="_blank" rel="noreferrer">官方参数定义</a></p>
+    <p className="sources">中文名称参考 Bambu Studio 2.9.2。<a href="https://github.com/bambulab/BambuStudio/blob/v02.09.02.62/src/libslic3r/PrintConfig.cpp" target="_blank" rel="noreferrer">官方参数定义</a></p>
   </dialog>;
 }
 function App() {
@@ -83,14 +88,15 @@ function App() {
   const [view,raw='']=hash.slice(1).split('/');
   const lesson=view==='lesson'&&lessons.find(l=>l.id===raw);
   const group=view==='group'&&groupFor(raw);
+  const reference=view==='reference'&&glossary.find(entry=>entry.id===raw);
   const index=view==='index'||Boolean(group);
-  const home=!index&&!lesson;
+  const home=!index&&!lesson&&!reference;
   const guide=useRef(null);
   const main=useRef(null);
   const pendingSearch=useRef(false);
   const previous=useRef(hash);
   useEffect(()=>{
-    document.title=(lesson?.name || group?.name || (index?'参数索引':'Bambu Studio 设置手册'))+' · LayerLab';
+    document.title=(lesson?.name || reference?.name || group?.name || (index?'参数索引':'Bambu Studio 设置手册'))+' · LayerLab';
     if(previous.current!==hash){
       previous.current=hash;
       window.scrollTo(0,0);
@@ -100,12 +106,12 @@ function App() {
       main.current.querySelector('input[type=search]')?.focus();
       pendingSearch.current=false;
     }
-  },[hash,index,lesson,group]);
+  },[hash,index,lesson,reference,group]);
   useEffect(()=>{
     function shortcut(e){
       if(e.key!=='/'||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea')||guide.current.open)return;
       e.preventDefault();
-      if (location.hash.startsWith('#lesson/')) {
+      if (/^#(lesson|reference)\//.test(location.hash)) {
         pendingSearch.current = true;
         location.hash = 'index';
         return;
@@ -116,8 +122,8 @@ function App() {
   },[]);
   return <><a className="skip" href="#content" onClick={e=>{e.preventDefault();main.current.focus()}}>跳到内容</a>
     <header><div className="header-inner"><Brand/><span className="brand-sub">切片参数手册</span>
-      <Navigation home={home} openGuide={()=>guide.current.showModal()}/></div></header>
-    <main ref={main} id="content" tabIndex={-1}>{home ? <Home/> : lesson ? <Lesson key={lesson.id} lesson={lesson}/> : <Index key={hash} group={group} query={index&&view==='index'?decoded(raw):''}/>}</main>
+      <Navigation home={home} openGuide={()=>guide.current.showModal()}/><ThemeSwitch/></div></header>
+    <main ref={main} id="content" tabIndex={-1}>{home ? <Home/> : lesson ? <Lesson key={lesson.id} lesson={lesson}/> : reference ? <Reference entry={reference}/> : <Index key={hash} group={group} query={index&&view==='index'?decoded(raw):''}/>}</main>
     <footer><Brand/><span>Bambu Studio 设置手册 · 界面参考 2.9.2</span></footer>
     <Guide element={guide}/>
   </>;

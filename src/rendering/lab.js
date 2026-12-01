@@ -213,7 +213,9 @@ function speed(r, choice, key, t) {
   r.shadow(1.92, 1.48);
   if (first) r.solid(pill(2.76, 2.13, .14), -.075, -.005, graphite);
   r.solid(shape, 0, h, mint, .050, true);
-  const contour = inset(shape, .035), rate = (first ? [20, 35, 50] : [60, 120, 180])[choice] / 190;
+  // Hold the extruded cross-section at 0.08 mm² for the flow-limit demonstration.
+  const rates = key === 'volume' ? [100, 150, 200] : first ? [20, 35, 50] : [60, 120, 180];
+  const contour = inset(shape, .035), rate = rates[choice] / 190;
   r.loop(contour, h + .015, 'rgba(233,255,221,.68)', 1.4);
   const lengths = contour.map(([x, z], i) => Math.hypot(x - contour[(i + 1) % contour.length][0], z - contour[(i + 1) % contour.length][1]));
   const total = lengths.reduce((a, b) => a + b, 0);
@@ -264,16 +266,40 @@ function temperature(r, choice, key) {
     for (let i = 0; i < 6; i++) r.loop(inset(plate, .07 + i * .10), .14, shade(warm, .9, 6), 1.4);
   }
 }
-function support(r, choice) {
+function support(r, choice, gap = .018) {
   r.shadow(1.9, 1.4);
   r.solid(pill(.67, 1.39, .13, -.75), 0, .98, mint, .060);
   if (choice) {
     for (let i = 0; i < 6; i++) {
       const x = -.28 + i * .236;
-      r.solid(pill(.064, 1.09, .02, x), 0, .962, [204, 150, 81], .072);
+      r.solid(pill(.064, 1.09, .02, x), 0, .98 - gap, [204, 150, 81], .072);
     }
   }
   r.solid(pill(2.3, 1.4, .13), .98, 1.24, mint, .055, true);
+}
+function coolingFan(r, choice, time) {
+  const fraction = [.4, .7, 1][choice];
+  r.shadow(1.7, 1.45);
+  r.solid(pill(2.2, 2.2, .22), 0, .27, graphite);
+  r.level(circle(.91), .275, '#123b35');
+  const phase = time * 2.8 * fraction;
+  for (let i = 0; i < 7; i++) {
+    const angle = phase + i * TAU / 7;
+    const points = [[.2, 0], [.48, .11], [.83, .33], [.86, .50], [.65, .65], [.34, .37], [.2, .25]];
+    r.level(points.map(([radius, offset]) => [
+      radius * Math.cos(angle + offset), radius * Math.sin(angle + offset)
+    ]), .30, '#69dbb2');
+  }
+  r.solid(disk(.22), .3, .39, graphite);
+  // Line length indicates relative airflow, also visible with reduced motion.
+  for (let i = 0; i < 4; i++) {
+    const x = -.54 + .36 * i;
+    const points = Array.from({ length: 15 }, (_, j) => {
+      const t = j / 14;
+      return r.project(x + .045 * Math.sin(6 * t + time), .43 + t * fraction * .9, -.38);
+    });
+    r.stroke(points, '#b6edda', 1.8);
+  }
 }
 function brim(r, choice) {
   r.shadow(1.98, 1.45);
@@ -314,7 +340,9 @@ export function createLab(canvas, key = 'layer', index = 1) {
       case 'seam': seam(r, index); break;
       case 'walls': case 'density': case 'pattern': shell(r, index, key); break;
       case 'top': roofs(r, index); break;
-      case 'firstSpeed': case 'outerSpeed': speed(r, index, key, time); break;
+      case 'fan': coolingFan(r, index, time); break;
+      case 'gap': support(r, 1, [.06, .15, .27][index]); break;
+      case 'firstSpeed': case 'outerSpeed': case 'volume': speed(r, index, key, time); break;
       case 'nozzle': case 'bed': temperature(r, index, key); break;
       case 'support': support(r, index); break;
       case 'brim': brim(r, index); break;
@@ -326,7 +354,7 @@ export function createLab(canvas, key = 'layer', index = 1) {
         ctx.globalAlpha = alpha; ctx.drawImage(transition.canvas, 0, 0, width, height); ctx.globalAlpha = 1;
       } else transition = null;
     }
-    if (transition || (!reduced.matches && (entered < 1 || key === 'firstSpeed' || key === 'outerSpeed'))) schedule();
+    if (transition || (!reduced.matches && (entered < 1 || ['firstSpeed', 'outerSpeed', 'volume', 'fan'].includes(key)))) schedule();
   }
   function change(nextKey, nextIndex) {
     if (dead) return;
@@ -338,6 +366,7 @@ export function createLab(canvas, key = 'layer', index = 1) {
     }
     key = nextKey; index = clampIndex(nextIndex); schedule();
   }
+  function changeZoom(factor) { zoom = clamp(zoom * factor, .62, 1.58); schedule(); }
   function reset() { yaw = startYaw; pitch = startPitch; zoom = 1; schedule(); }
   function resize() {
     width = canvas.clientWidth; height = canvas.clientHeight;
@@ -361,7 +390,7 @@ export function createLab(canvas, key = 'layer', index = 1) {
   }
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(name, release, opt);
   canvas.addEventListener('wheel', e => {
-    e.preventDefault(); zoom = clamp(zoom * Math.exp(-e.deltaY * .0018), .62, 1.58); schedule();
+    e.preventDefault(); changeZoom(Math.exp(-e.deltaY * .0018));
   }, { ...opt, passive: false });
   canvas.addEventListener('keydown', e => {
     if (e.key === 'Home') reset();
@@ -386,7 +415,7 @@ export function createLab(canvas, key = 'layer', index = 1) {
   return {
     setIndex(i) { change(key, i); },
     setKey(nextKey, i = 1) { change(nextKey, i); },
-    reset,
+    reset, changeZoom,
     destroy() {
       dead = true; cancelAnimationFrame(frame); frame = 0; transition = null;
       ro.disconnect(); io.disconnect(); events.abort();

@@ -31,6 +31,15 @@ export function paintDiagram(canvas, kind, ink, surface) {
     cyl(3,-37,15,-23);cyl(15,-23,15,-18,6);cyl(22,-18,22,1,6);cyl(12,1,12,23,28);
     for(let z=3;z<=23;z+=3.8){line(ring(13,z,30),{close:true,alpha:.82,width:1.1})}
     cyl(12,23,12,26,28);line(ring(6,26,30),{close:true});line([[0,0,-41],[0,0,-51]],{alpha:.65});
+  }else if(kind==='cooling'){
+    box(26,26,-15,-7);
+    cyl(22,-7,22,-4,36);
+    for(let i=0;i<7;i++){
+      const a=i*Math.PI*2/7;
+      const blade=[[5,0],[13,.1],[20,.25],[19,.52],[11,.52],[5,.2]];
+      line(blade.map(([r,t])=>[r*Math.cos(a+t),r*Math.sin(a+t),-2]),{close:true});
+    }
+    cyl(5,-2,5,2);
   }else if(kind==='quality'){
     for(let i=0;i<7;i++){let r=28-i*1.6;box(r,r,-26+i*7,-22+i*7)}
     line(rect(13,13,20),{close:true,alpha:.55});

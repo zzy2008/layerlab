@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { searchLessons, groupFor } from '../data/search.js';
+import { entryHref, matchReason, searchLessons, groupFor } from '../data/search.js';
 import { Icon } from './Icon.jsx';
 
 export function Search({ value, onChange, suggestions=false, placeholder='搜索中文名、英文名或配置键' }) {
@@ -26,6 +26,6 @@ export function Search({ value, onChange, suggestions=false, placeholder='搜索
       {suggestions && <button type="submit" aria-label="查看全部搜索结果"><kbd>/</kbd></button>}
     </div>
     {show && <div className="suggestions">{results.length ? results.map(l =>
-      <a href={'#lesson/'+l.id} key={l.id}><strong>{l.name}</strong><span>{groupFor(l.group).parent}</span></a>) : <p>没有匹配项，试试“层高”或“温度”。</p>}</div>}
+      <a href={entryHref(l)} key={l.id}><div><strong>{l.name}</strong>{matchReason(value,l.id) && <p className="reason">{matchReason(value,l.id)}</p>}</div><span>{groupFor(l.group).parent}</span></a>) : <p>没有匹配项，试试“层高”或“温度”。</p>}</div>}
   </form>;
 }

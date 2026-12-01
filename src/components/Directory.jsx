@@ -17,7 +17,7 @@ function Diagram({group}) {
 }
 export function Directory() {
   const [filter,setFilter] = useState('全部');
-  const visible = groups.filter(g => filter === '全部' || (filter === '耗材设置' ? g.id === 'filament' : g.id !== 'filament'));
+  const visible = groups.filter(g => filter === '全部' || (filter === '耗材设置' ? g.parent.startsWith('耗材丝设置') : g.parent.startsWith('工艺')));
   return <section className="directory">
     <div className="section-bar"><div className="section-name"><h2>设置目录</h2><span>{visible.length} 个主题</span></div>
       <div className="filters" aria-label="筛选目录">{['全部','耗材设置','工艺设置'].map(name =>

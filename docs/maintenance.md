@@ -14,7 +14,10 @@
 | `src/components/Search.jsx`、`Directory.jsx` | 搜索建议、软件目录及分类筛选 |
 | `src/components/Viewer.jsx` | 档位选择、键盘可用的操作和 Canvas 生命周期 |
 | `src/data/lessons.js` | 参数名、软件路径、搜索别名、说明、实验和各档观察提示 |
-| `src/data/groups.js`、`search.js` | 主题目录和检索 |
+| `src/data/additional.js`、`glossary.js` | 补充课程和带适用条件、界面版本的简明释义 |
+| `src/data/groups.js`、`search.js` | 软件分组、别名检索和现象词的判断线索 |
+| `src/data/slices.js`、`scripts/slices/` | 切片对照数据及 G-code 走线图生成工具 |
+| `src/components/ThemeSwitch.jsx`、`index.html` | 默认深色、首屏主题恢复和手动切换 |
 | `src/rendering/lab.js`、`diagrams.js` | 模型投影、动画、输入与主题插图 |
 | `src/styles.css` | 移动端默认样式、宽屏断点和减少动态偏好 |
 | `scripts/offline.mjs` | 从同一次生产构建生成独立离线文件 |

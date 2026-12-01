@@ -1,5 +1,7 @@
 // The UI paths and keys follow Bambu Studio 2.9.2.62 (zh_CN).
 // Temperature and speed examples are comparisons, not printer presets.
+import { additionalLessons } from './additional.js';
+
 export const lessons = [
   {
     id: 'layer', group: 'quality', name: '层高', english: 'Layer height',
@@ -156,4 +158,5 @@ export const lessons = [
       { label: '8 mm', note: '观察薄边是否接近相邻零件或板边，再衡量扩大粘接面积和清理的代价。' },
     ],
   },
+  ...additionalLessons,
 ];
