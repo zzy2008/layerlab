@@ -96,7 +96,7 @@ function App() {
       window.scrollTo(0,0);
       main.current.focus({preventScroll:true});
     }
-    if(pendingSearch.current){
+    if(pendingSearch.current && index){
       main.current.querySelector('input[type=search]')?.focus();
       pendingSearch.current=false;
     }
@@ -105,8 +105,12 @@ function App() {
     function shortcut(e){
       if(e.key!=='/'||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea')||guide.current.open)return;
       e.preventDefault();
-      const search=main.current.querySelector('input[type=search]');
-      if(search)search.focus();else {pendingSearch.current=true;location.hash='index';}
+      if (location.hash.startsWith('#lesson/')) {
+        pendingSearch.current = true;
+        location.hash = 'index';
+        return;
+      }
+      main.current.querySelector('input[type=search]')?.focus();
     }
     document.addEventListener('keydown',shortcut);return()=>document.removeEventListener('keydown',shortcut);
   },[]);
