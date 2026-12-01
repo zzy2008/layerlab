@@ -13,7 +13,20 @@
 | Output Directory | `dist` |
 | Node.js | 24.x |
 
-在 Vercel 导入仓库并选择上述设置即可重建。连接 Git 后，向生产分支推送新的提交会触发构建；部署前先检查本地测试。构建版本应与部署详情中的 Git SHA 一致。
+当前生产域名为 [layerlab-one.vercel.app](https://layerlab-one.vercel.app/)。首次发布从公开仓库的已提交文件创建 Vercel 生产部署，并附上 Git SHA。Vercel 的 Git 导入接口未识别到该仓库，自动部署尚未启用。
+
+## 再次发布
+
+在本仓库根目录登录自己的 Vercel 账户，关联已有项目，确认项目后发布。生产别名会指向新的部署。
+
+```sh
+pnpm dlx vercel login
+pnpm dlx vercel link --scope zzy2008s-projects --project layerlab
+pnpm dlx vercel project inspect --scope zzy2008s-projects
+pnpm dlx vercel deploy --prod --scope zzy2008s-projects
+```
+
+如需启用推送自动部署，在 Vercel 项目的 Settings → Git 中连接 `zzy2008/layerlab`。若列表没有该仓库，在 GitHub 中为 Vercel 应用授予该仓库访问权后重试。连接完成后，将生产分支设为 `main`，用下一次推送核对部署详情里的 Git SHA。
 
 ## 上线验收
 

@@ -2,6 +2,8 @@
 
 一份给切片初学者的中文交互手册。查找软件中的选项，切换典型值，在同一个模型、同一个视角下观察变化，再回到 Bambu Studio 验证。首版收录 6 组共 12 项设置，提供 35 个对比档位。
 
+[打开在线手册](https://layerlab-one.vercel.app/) · [浏览层高演示](https://layerlab-one.vercel.app/#lesson/layer) · [打开单文件离线版](https://layerlab-one.vercel.app/offline.html)
+
 ![桌面端首页，右侧圆顶可切换层高](docs/desktop.png)
 
 ## 怎么用
