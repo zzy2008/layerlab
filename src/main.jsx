@@ -32,12 +32,22 @@ function Navigation({home, activeDomain, openGuide}) {
 }
 function Home() {
   const [query,setQuery] = useState('');
-  return <><section className="hero"><div className="intro">
-    <span className="kicker"><Icon name="layers"/> 交互式切片手册</span>
-    <h1>Bambu Studio<br/>设置手册</h1>
-    <p>按耗材或工艺查设置，切换典型值，看看模型哪里会变。</p>
-    <Search value={query} onChange={setQuery} suggestions placeholder="搜索设置，例如「层高」"/>
-  </div><Viewer lesson={lessons.find(l => l.id==='layer')} compact/></section><Directory/></>;
+  const [demoOpen,setDemoOpen] = useState(false);
+  const layer = lessons.find(lesson => lesson.id === 'layer');
+  return <>
+    <section className="home-heading" aria-labelledby="home-title">
+      <h1 id="home-title">Bambu Studio 设置手册</h1>
+      <Search value={query} onChange={setQuery} suggestions placeholder="搜索参数，例如「层高」"/>
+      <a className="home-index" href="#index">全部参数<Icon name="next"/></a>
+    </section>
+    <Directory>
+      <details className="home-demo" onToggle={event => setDemoOpen(event.currentTarget.open)}>
+        <summary><Icon name="cube"/>层高交互演示<Icon name="next"/></summary>
+        {demoOpen && <Viewer lesson={layer}/>}
+        <a className="text-link" href={entryHref(layer)}>查看层高参数与真实切片对照</a>
+      </details>
+    </Directory>
+  </>;
 }
 function Index({group, domain, query}) {
   const [term,setTerm] = useState(query);
@@ -124,8 +134,13 @@ function App() {
   const previous=useRef(hash);
   useEffect(()=>{
     document.title=(lesson?.name || reference?.name || group?.name || domain?.name || (index?'参数索引':'Bambu Studio 设置手册'))+' · LayerLab';
-    if(previous.current!==hash){
-      previous.current=hash;
+    const changed = previous.current !== hash;
+    previous.current = hash;
+    if (home && domains.some(domain => hash === '#home-' + domain.id)) {
+      const column = document.getElementById(hash.slice(1));
+      column.focus({preventScroll:true});
+      column.scrollIntoView();
+    } else if(changed){
       window.scrollTo(0,0);
       main.current.focus({preventScroll:true});
     }
@@ -133,7 +148,7 @@ function App() {
       main.current.querySelector('input[type=search]')?.focus();
       pendingSearch.current=false;
     }
-  },[hash,index,lesson,reference,group,domain]);
+  },[hash,home,index,lesson,reference,group,domain]);
   useEffect(()=>{
     function shortcut(e){
       if(e.key!=='/'||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea')||guide.current.open)return;

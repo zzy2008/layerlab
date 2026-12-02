@@ -5,9 +5,111 @@ import { lessons } from '../src/data/lessons.js';
 import { domains, groupsFor } from '../src/data/groups.js';
 import { entries, entryHref, groupFor } from '../src/data/search.js';
 
+const homeDirectory = page => page.getByRole('region', { name: '设置目录', exact: true });
+const parameterLinks = scope => scope.getByRole('link').and(
+  scope.locator('a[href^="#lesson/"], a[href^="#reference/"]'),
+);
+const linksInFirstView = links => links.evaluateAll(elements => elements
+  .filter(element => {
+    const bounds = element.getBoundingClientRect();
+    if (bounds.width === 0 || bounds.height === 0 || bounds.top < 0 || bounds.bottom > innerHeight) return false;
+    return element.contains(document.elementFromPoint(
+      bounds.left + bounds.width / 2,
+      bounds.top + bounds.height / 2,
+    ));
+  })
+  .map(element => element.hash));
+
+test('首页首屏可以进入真实参数，手机可跳到工艺', async ({ page }, testInfo) => {
+  const desktop = testInfo.project.name === 'desktop';
+  if (!desktop) await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto('/');
+  const directory = homeDirectory(page);
+  await expect(directory).toBeVisible();
+  const firstLinks = await linksInFirstView(parameterLinks(directory));
+  const firstEntries = entries.filter(entry => firstLinks.includes(entryHref(entry)));
+  const firstDomains = new Set(firstEntries.map(entry => groupFor(entry.group).domain));
+  const quickNav = page.getByRole('navigation', { name: '跳到首页目录分栏' });
+
+  if (desktop) {
+    expect([...firstDomains].sort()).toEqual(domains.map(domain => domain.id).sort());
+    await expect(quickNav).toBeHidden();
+  } else {
+    expect(firstEntries.length).toBeGreaterThan(0);
+    const jump = quickNav.getByRole('link', { name: /工艺/ });
+    await expect(jump).toBeInViewport();
+    await jump.click();
+    const processPanel = directory.getByRole('region', { name: '工艺设置', exact: true });
+    await expect(processPanel).toBeFocused();
+    await expect(processPanel.getByRole('heading', { name: '工艺设置', exact: true })).toBeInViewport();
+    await page.goto('/');
+  }
+
+  for (const domainId of firstDomains) {
+    const entry = firstEntries.find(item => groupFor(item.group).domain === domainId);
+    const link = parameterLinks(directory).and(directory.locator(`a[href="${entryHref(entry)}"]`));
+    await expect(link).toBeInViewport();
+    await link.click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(entry.name);
+    await page.goto('/');
+  }
+
+  const preview = page.getByText('层高交互演示', { exact: true });
+  const fullLesson = directory.getByRole('link', { name: '查看层高参数与真实切片对照' });
+  const canvas = directory.locator('details').filter({ has: preview }).locator('canvas');
+  await expect(fullLesson).toBeHidden();
+  await expect(canvas).toHaveCount(0);
+  await preview.click();
+  await expect(canvas).toBeVisible();
+  await preview.click();
+  await expect(canvas).toHaveCount(0);
+  await preview.click();
+  await fullLesson.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('层高');
+});
+
+test('首页八个分组默认显示代表项，并可就地展开和键盘收起', async ({ page }) => {
+  await page.goto('/');
+  const directory = homeDirectory(page);
+  const found = [];
+  for (const domain of domains) {
+    const panel = directory.getByRole('region', { name: domain.name, exact: true });
+    await expect(panel.getByRole('link', { name: domain.name, exact: true })).toHaveAttribute('href', '#' + domain.id);
+    const groups = groupsFor(domain.id);
+    await expect(panel.getByRole('region')).toHaveCount(groups.length);
+    for (const group of groups) {
+      const section = panel.getByRole('region', { name: group.name, exact: true });
+      await expect(section.getByRole('link', { name: group.name, exact: true }))
+        .toHaveAttribute('href', '#group/' + group.id);
+      const expected = entries.filter(entry => entry.group === group.id).map(entryHref).sort();
+      const visible = parameterLinks(section);
+      const read = () => visible.evaluateAll(links => links.map(link => link.hash).sort());
+      const initial = await read();
+      expect(initial.length).toBeGreaterThan(0);
+      expect(initial.length).toBeLessThan(expected.length);
+
+      const remainder = expected.length - initial.length;
+      const toggle = section.locator('summary');
+      const expand = toggle.getByText(`展开其余 ${remainder} 项`, { exact: true });
+      const collapse = toggle.getByText(`收起其余 ${remainder} 项`, { exact: true });
+      await expand.click();
+      await expect(collapse).toBeVisible();
+      await expect(visible).toHaveCount(expected.length);
+      expect(await read()).toEqual(expected);
+      found.push(...await read());
+      await toggle.focus();
+      await page.keyboard.press('Space');
+      await expect(expand).toBeVisible();
+      await expect(toggle).toBeFocused();
+      expect(await read()).toEqual(initial);
+    }
+  }
+  expect(found.sort()).toEqual(entries.map(entryHref).sort());
+});
+
 test('目录、搜索、深链接和指南', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.domain-cards .card')).toHaveCount(2);
+  await expect(homeDirectory(page)).toBeVisible();
   await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '耗材设置' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('耗材设置');
   await expect(page.locator('.results section')).toHaveCount(groupsFor('materials').length);
@@ -60,13 +162,23 @@ test('离线文件独立运行，窄屏无横向溢出', async ({ page, context 
   page.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
   await context.setOffline(true);
   await page.goto(pathToFileURL(resolve('dist/offline.html')).href);
-  await expect(page.locator('.domain-cards .card')).toHaveCount(2);
+  await expect(homeDirectory(page)).toBeVisible();
   for (const width of [320, 375, 650, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
   await page.setViewportSize({ width: 320, height: 680 });
-  await page.locator('.card-main[href="#materials"]').click();
+  await page.getByRole('button', { name: '切换到浅色主题' }).click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  const section = homeDirectory(page).getByRole('region', { name: '耗材丝', exact: true });
+  const expand = section.getByText(/^展开其余 \d+ 项$/);
+  await expand.click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await section.getByRole('link', { name: '喷嘴温度', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('喷嘴温度');
+  await page.goto(pathToFileURL(resolve('dist/offline.html')).href);
+  await homeDirectory(page).getByRole('region', { name: '耗材设置', exact: true })
+    .getByRole('link', { name: '耗材设置', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('耗材设置');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await page.locator('.result[href="#lesson/nozzle"]').click();
