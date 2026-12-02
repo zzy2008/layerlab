@@ -10,6 +10,8 @@ import { Viewer } from './components/Viewer.jsx';
 import { Directory } from './components/Directory.jsx';
 import { Search } from './components/Search.jsx';
 import { SliceComparison } from './components/SliceComparison.jsx';
+import { Button } from '@/components/print-kit';
+import { Components } from './components/Components.jsx';
 import { ThemeSwitch } from './components/ThemeSwitch.jsx';
 import './styles.css';
 
@@ -21,12 +23,12 @@ const getHash = () => location.hash;
 function decoded(text) {
   try { return decodeURIComponent(text); } catch { return text; }
 }
-function Navigation({home, activeDomain, openGuide}) {
+function Navigation({home, activeDomain, index, openGuide}) {
   return <nav className="navigation" aria-label="主导航">
     <a aria-current={home ? 'page':undefined} href="#home"><Icon name="layers"/>设置总览</a>
     {domains.map(domain => <a key={domain.id} aria-label={domain.name} aria-current={activeDomain === domain.id ? 'location' : undefined} href={'#'+domain.id}>
       <Icon name={domain.icon}/>{domain.shortName}</a>)}
-    <a aria-current={!home && !activeDomain ? 'page':undefined} href="#index"><Icon name="index"/>参数索引</a>
+    <a aria-current={index && !activeDomain ? 'page':undefined} href="#index"><Icon name="index"/>参数索引</a>
     <button onClick={openGuide}><Icon name="book"/>使用指南</button>
   </nav>;
 }
@@ -36,9 +38,14 @@ function Home() {
   const layer = lessons.find(lesson => lesson.id === 'layer');
   return <>
     <section className="home-heading" aria-labelledby="home-title">
-      <h1 id="home-title">Bambu Studio 设置手册</h1>
-      <Search value={query} onChange={setQuery} suggestions placeholder="搜索参数，例如「层高」"/>
-      <a className="home-index" href="#index">全部参数<Icon name="next"/></a>
+      <div>
+        <h1 id="home-title">Bambu Studio <span>设置手册</span></h1>
+        <p>按耗材和工艺查阅切片设置。</p>
+      </div>
+      <div className="home-tools">
+        <Search value={query} onChange={setQuery} suggestions placeholder="搜索参数，例如「层高」"/>
+        <Button asChild variant="outline" className="home-index"><a href="#index">全部 {entries.length} 项<Icon name="next"/></a></Button>
+      </div>
     </section>
     <Directory>
       <details className="home-demo" onToggle={event => setDemoOpen(event.currentTarget.open)}>
@@ -127,13 +134,14 @@ function App() {
   const reference=view==='reference'&&glossary.find(entry=>entry.id===raw);
   const index=view==='index'||Boolean(domain);
   const activeDomain=domain?.id || groupFor((lesson || reference)?.group)?.domain;
-  const home=!index&&!lesson&&!reference;
+  const components=view==='components';
+  const home=!index&&!lesson&&!reference&&!components;
   const guide=useRef(null);
   const main=useRef(null);
   const pendingSearch=useRef(false);
   const previous=useRef(hash);
   useEffect(()=>{
-    document.title=(lesson?.name || reference?.name || group?.name || domain?.name || (index?'参数索引':'Bambu Studio 设置手册'))+' · LayerLab';
+    document.title=(lesson?.name || reference?.name || group?.name || domain?.name || (index?'参数索引':components?'组件样册':'Bambu Studio 设置手册'))+' · LayerLab';
     const changed = previous.current !== hash;
     previous.current = hash;
     if (home && domains.some(domain => hash === '#home-' + domain.id)) {
@@ -148,7 +156,7 @@ function App() {
       main.current.querySelector('input[type=search]')?.focus();
       pendingSearch.current=false;
     }
-  },[hash,home,index,lesson,reference,group,domain]);
+  },[hash,home,index,lesson,reference,group,domain,components]);
   useEffect(()=>{
     function shortcut(e){
       if(e.key!=='/'||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea')||guide.current.open)return;
@@ -164,9 +172,9 @@ function App() {
   },[]);
   return <><a className="skip" href="#content" onClick={e=>{e.preventDefault();main.current.focus()}}>跳到内容</a>
     <header><div className="header-inner"><Brand/><span className="brand-sub">切片参数手册</span>
-      <Navigation home={home} activeDomain={activeDomain} openGuide={()=>guide.current.showModal()}/><ThemeSwitch/></div></header>
-    <main ref={main} id="content" tabIndex={-1}>{home ? <Home/> : lesson ? <Lesson key={lesson.id} lesson={lesson}/> : reference ? <Reference entry={reference}/> : <Index key={hash} group={group} domain={domain} query={index&&view==='index'?decoded(raw):''}/>}</main>
-    <footer><Brand/><span>Bambu Studio 设置手册 · 界面参考 2.9.2</span></footer>
+      <Navigation index={index} home={home} activeDomain={activeDomain} openGuide={()=>guide.current.showModal()}/><ThemeSwitch/></div></header>
+    <main ref={main} id="content" tabIndex={-1}>{home ? <Home/> : components ? <Components/> : lesson ? <Lesson key={lesson.id} lesson={lesson}/> : reference ? <Reference entry={reference}/> : <Index key={hash} group={group} domain={domain} query={index&&view==='index'?decoded(raw):''}/>}</main>
+    <footer><Brand/><span>Bambu Studio 设置手册 · 界面参考 2.9.2</span><a href="#components">组件样册</a></footer>
     <Guide element={guide}/>
   </>;
 }

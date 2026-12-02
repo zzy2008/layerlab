@@ -16,6 +16,8 @@
 | --- | --- |
 | `src/main.jsx` | 应用外壳、Hash 路由、类别与分组索引、演示页和使用指南 |
 | `src/components/Search.jsx`、`Directory.jsx`、`Reference.jsx` | 搜索输入与建议、首页目录、参数详解页 |
+| `src/components/ui/` | 由 shadcn CLI 生成并随仓库管理的按钮、输入框、卡片和折叠基元 |
+| `src/components/print-kit/` | 打印手册的复用组件、明暗蓝图主题及 SVG 工程图 |
 | `src/components/Viewer.jsx` | 档位选择、键盘可用的操作和 Canvas 生命周期 |
 | `src/data/lessons.js` | 参数名、软件路径、搜索别名、说明、实验和各档观察提示 |
 | `src/data/additional.js` | 补充交互演示，由 `lessons.js` 汇入 |
@@ -26,6 +28,40 @@
 | `src/rendering/lab.js`、`diagrams.js` | 模型投影、动画、输入与主题插图 |
 | `src/styles.css` | 移动端默认样式、宽屏断点和减少动态偏好 |
 | `scripts/offline.mjs` | 从同一次生产构建生成独立离线文件 |
+
+## 复用打印手册组件
+
+在开发服务器、生产站点或 `dist/offline.html` 末尾加上 `#components`，可查看并操作组件样册。页面从 `src/components/print-kit/index.js` 导入业务组件。原有 `src/components/Directory.jsx`、`Search.jsx` 和 `Viewer.jsx` 负责绑定目录、检索和演示数据。参数 ID、配置键和说明继续维护在 `src/data/`，Canvas 教学演示维护在 `src/rendering/`。
+
+`src/components/ui/` 内的 Button、Input、Card 和 Collapsible 是 shadcn 基元，样式通过 Tailwind CSS 及其 Vite 插件一并构建。Collapsible 的可访问状态由 Radix UI 提供，Button 也使用 Radix Slot 将按钮样式应用到链接等子元素。shadcn CLI 的配置位于 `components.json`，生成后的组件源码随仓库提交。主题样式与 SVG 都随生产构建打包，离线样册与目录共享同一套组件。
+
+在 `src/` 下的页面组件中，可按需组合面板、分组和链接。
+
+```jsx
+import { GroupDisclosure, ParameterLink, SpecimenFigure, SpecimenPanel } from './components/print-kit/index.js'
+
+const items = [
+  { id: 'nozzle', name: '喷嘴温度' },
+  { id: 'bed', name: '热床温度' },
+]
+
+<SpecimenPanel
+  title="耗材设置"
+  tone="material"
+  count={items.length}
+  figure={<SpecimenFigure kind="material" />}
+>
+  <GroupDisclosure
+    items={items}
+    initialCount={1}
+    renderItem={(item) => <ParameterLink href={`#lesson/${item.id}`}>{item.name}</ParameterLink>}
+  />
+</SpecimenPanel>
+```
+
+`PrintPresetSelector` 接收 `choices`、`selectedIndex`、`onSelect` 和用于读屏的 `label`。父组件持有当前档位，`onSelect(index)` 收到零起始的档位索引。
+
+面板 `tone="material"` 用于耗材，用暖色标记绕丝、游离丝端和丝径，盘架仍沿用工程图的蓝色。`tone="process"` 用于工艺，采用冷色标记试块剖面。类别标题提供对应的文字标识，方便区分两份目录。修改主题色时，在深色和浅色下分别核对文字、引线和键盘焦点在蓝图底色上的对比度，并在窄屏检查标注是否完整。
 
 ## 修改或新增参数
 

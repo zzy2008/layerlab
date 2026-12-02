@@ -1,0 +1,282 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" source(none);
+@source "../../";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-background: var(--blueprint-paper);
+  --color-foreground: var(--blueprint-ink);
+  --color-card: var(--blueprint-surface);
+  --color-card-foreground: var(--blueprint-ink);
+  --color-primary: var(--blueprint-primary);
+  --color-primary-foreground: var(--blueprint-primary-ink);
+  --color-secondary: var(--blueprint-soft);
+  --color-secondary-foreground: var(--blueprint-ink);
+  --color-muted: var(--blueprint-soft);
+  --color-muted-foreground: var(--blueprint-muted);
+  --color-accent: var(--blueprint-soft);
+  --color-accent-foreground: var(--blueprint-ink);
+  --color-destructive: var(--blueprint-alert);
+  --color-border: var(--blueprint-rule);
+  --color-input: var(--blueprint-rule);
+  --color-ring: var(--blueprint-process);
+}
+
+:root {
+  --blueprint-paper: #eff4f8;
+  --blueprint-surface: #f8fbfe;
+  --blueprint-soft: #e4edf5;
+  --blueprint-ink: #122941;
+  --blueprint-muted: #4a6076;
+  --blueprint-rule: #9db2c6;
+  --blueprint-process: #155b81;
+  --blueprint-material: #79501b;
+  --blueprint-primary: #164b72;
+  --blueprint-primary-ink: #f7fbff;
+  --blueprint-alert: #b12638;
+  --blueprint-field: #101f36;
+  --blueprint-field-rule: #355575;
+  --blueprint-field-surface: #172c45;
+  --blueprint-field-soft: #233e5c;
+  --blueprint-field-ink: #e9f4ff;
+  --blueprint-field-process: #94dbff;
+  --blueprint-field-material: #ffce79;
+}
+
+:root[data-theme="dark"] {
+  --blueprint-paper: #081525;
+  --blueprint-surface: #10223a;
+  --blueprint-soft: #1b324d;
+  --blueprint-ink: #e9f4ff;
+  --blueprint-muted: #afc2d7;
+  --blueprint-rule: #49637e;
+  --blueprint-process: #9cdeff;
+  --blueprint-material: #ffce79;
+  --blueprint-primary: #9cdeff;
+  --blueprint-primary-ink: #0a233a;
+  --blueprint-alert: #ff8b97;
+}
+
+:where([data-slot="button"], [data-slot="card"], [data-slot="input"]) {
+  border-style: solid;
+}
+
+[data-slot="button"][data-variant="outline"], [data-slot="card"] {
+  border-color: var(--blueprint-rule);
+}
+
+.specimen-panel {
+  --specimen-accent: var(--blueprint-process);
+  --specimen-tint: var(--blueprint-field-process);
+  min-width: 0;
+  color: var(--blueprint-ink);
+  scroll-margin-block-start: 1rem;
+}
+
+.specimen-panel[data-tone="material"] {
+  --specimen-accent: var(--blueprint-material);
+  --specimen-tint: var(--blueprint-field-material);
+}
+
+.specimen-panel:focus-visible {
+  outline-color: var(--specimen-accent);
+}
+
+.specimen-card[data-slot="card"] {
+  height: 100%;
+  gap: 0;
+  border-radius: .5rem;
+  box-shadow: none;
+  padding: 0;
+}
+
+.specimen-heading[data-slot="card-header"] {
+  gap: .5rem;
+  padding: clamp(1rem, 2.4vw, 1.6rem);
+}
+
+.specimen-heading-line {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .35rem .8rem;
+}
+
+.specimen-title {
+  color: var(--blueprint-ink);
+  font-size: clamp(1.4rem, 2.5vw, 2rem);
+  font-weight: 680;
+  line-height: 1.15;
+  letter-spacing: -.025em;
+  overflow-wrap: anywhere;
+}
+
+.specimen-title a:hover {
+  color: var(--specimen-accent);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+
+.specimen-count {
+  color: var(--specimen-accent);
+  font: 600 .79rem/1.25 var(--mono, monospace);
+  font-variant-numeric: tabular-nums;
+}
+
+.specimen-description {
+  color: var(--blueprint-muted);
+  font-size: .9rem;
+  line-height: 1.6;
+}
+
+.specimen-drawing {
+  min-width: 0;
+  background: var(--blueprint-field);
+  border-block: 1px solid var(--blueprint-rule);
+  color: var(--specimen-tint);
+}
+
+.specimen-content[data-slot="card-content"] {
+  padding: clamp(1rem, 2.4vw, 1.6rem);
+}
+
+.parameter-link {
+  display: flex;
+  min-height: 44px;
+  gap: .75rem;
+  align-items: center;
+  justify-content: space-between;
+  border: 1px solid var(--blueprint-rule);
+  border-radius: .35rem;
+  padding: .55rem .65rem;
+  color: var(--blueprint-ink);
+  line-height: 1.35;
+}
+
+.parameter-link:hover {
+  background: var(--blueprint-soft);
+  color: var(--specimen-accent, var(--blueprint-process));
+}
+
+.parameter-link:focus-visible, .group-disclosure-trigger:focus-visible {
+  outline: 2px solid var(--specimen-accent, var(--blueprint-process));
+  outline-offset: 2px;
+}
+
+.parameter-link-copy {
+  display: grid;
+  gap: .25rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.parameter-link-name {
+  font-weight: 620;
+}
+
+.parameter-link-description {
+  color: var(--blueprint-muted);
+  font-size: .8rem;
+}
+
+.parameter-link .icon {
+  width: .95rem;
+  height: .95rem;
+  color: var(--specimen-accent, var(--blueprint-process));
+}
+
+.parameter-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  gap: .45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parameter-list li {
+  min-width: 0;
+}
+
+.group-disclosure {
+  display: grid;
+  gap: .5rem;
+}
+
+.group-disclosure .group-disclosure-trigger {
+  justify-self: start;
+  justify-content: space-between;
+  max-width: 100%;
+  min-height: 44px;
+  height: auto;
+  margin-block: .2rem;
+  border: 1px dashed var(--blueprint-rule);
+  background: var(--blueprint-surface);
+  color: var(--specimen-accent, var(--blueprint-process));
+  text-align: start;
+  white-space: normal;
+}
+
+.group-disclosure .group-disclosure-trigger:hover {
+  background: var(--blueprint-soft);
+}
+
+.group-disclosure-trigger .icon {
+  rotate: 90deg;
+}
+
+.group-disclosure-trigger[data-state="open"] .icon {
+  rotate: -90deg;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="button"], [data-slot="input"] {
+    transition: none;
+  }
+}
+
+.print-preset-selector {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+}
+
+.print-preset-selector [data-slot="button"] {
+  min-height: 44px;
+  min-width: 44px;
+  height: auto;
+  max-width: 100%;
+  padding: .4rem .65rem;
+  color: var(--blueprint-ink);
+  background: var(--blueprint-surface);
+  font: .83rem/1.35 var(--mono, monospace);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.print-preset-selector [data-slot="button"]:hover {
+  background: var(--blueprint-soft);
+}
+
+.print-preset-selector [data-slot="button"][aria-pressed="true"] {
+  border-color: var(--blueprint-primary);
+  color: var(--blueprint-primary-ink);
+  background: var(--blueprint-primary);
+}
+
+.print-preset-selector [data-slot="button"]:focus-visible {
+  outline: 2px solid var(--blueprint-process);
+  outline-offset: 2px;
+}
+
+.viewer .print-preset-selector [data-slot="button"] {
+  --blueprint-ink: var(--blueprint-field-ink);
+  --blueprint-surface: var(--blueprint-field-surface);
+  --blueprint-soft: var(--blueprint-field-soft);
+  --blueprint-rule: var(--blueprint-field-rule);
+  --blueprint-primary: var(--blueprint-field-process);
+  --blueprint-primary-ink: var(--blueprint-field);
+  --blueprint-process: var(--blueprint-field-process);
+}

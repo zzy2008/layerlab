@@ -2,9 +2,9 @@
 
 一份给切片初学者的中文交互手册。收录耗材和工艺两大类、8 个分组，共 98 项设置。其中 15 项提供三维演示，共 44 个档位，另有 83 项参数详解。层高、墙层数和开启支撑还提供真实切片对照。首次打开采用深色主题，右上角可切换并保存浅色偏好。
 
-[打开在线手册](https://layerlab-one.vercel.app/) · [耗材设置](https://layerlab-one.vercel.app/#materials) · [工艺设置](https://layerlab-one.vercel.app/#process) · [全部参数](https://layerlab-one.vercel.app/#index) · [浏览层高演示](https://layerlab-one.vercel.app/#lesson/layer) · [下载单文件离线版](https://layerlab-one.vercel.app/offline.html)
+[打开在线手册](https://layerlab-one.vercel.app/) · [耗材设置](https://layerlab-one.vercel.app/#materials) · [工艺设置](https://layerlab-one.vercel.app/#process) · [全部参数](https://layerlab-one.vercel.app/#index) · [组件样册](https://layerlab-one.vercel.app/#components) · [浏览层高演示](https://layerlab-one.vercel.app/#lesson/layer) · [下载单文件离线版](https://layerlab-one.vercel.app/offline.html)
 
-![深色桌面首页，耗材设置与工艺设置目录并排](docs/desktop.png)
+![深蓝色桌面首页，耗材丝盘与工艺试块剖面位于并排的参数目录内](docs/desktop.png)
 
 ## 怎么用
 
@@ -45,7 +45,7 @@ pnpm build
 pnpm preview
 ```
 
-双击 `dist/offline.html` 即可断网查阅。目录、搜索、三维演示和真实走线预览都内嵌在该文件中，同样支持上述网址片段。标准网站入口是 `dist/index.html`，通过 HTTP 服务访问。
+双击 `dist/offline.html` 即可断网查阅。目录、搜索、三维演示、真实走线预览和组件样册都内嵌在该文件中，同样支持上述网址片段。标准网站入口是 `dist/index.html`，通过 HTTP 服务访问。
 
 ## 测试
 
@@ -59,7 +59,7 @@ pnpm test
 
 ## 设计、维护与部署
 
-React 管理页面状态和组件生命周期，Vite 生成静态资源。Canvas 2D 使用正交投影绘制三维几何；教学示意会放大层纹，实际用料和耗时请查看切片结果。
+React 管理页面状态和组件生命周期，Vite 生成静态资源。首页采用工业蓝图风格，暖色标识耗材设置，冷色标识工艺设置。组件样册位于 `#components`，展示可复用的试样面板、参数链接、分组折叠和档位选择。Canvas 2D 使用正交投影绘制三维几何；教学示意会放大层纹，实际用料和耗时请查看切片结果。
 
 - [真实 G-code 对照与复现步骤](docs/slices.md)
 - [设计与内容维护](docs/maintenance.md)

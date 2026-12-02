@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createLab } from '../rendering/lab.js';
+import { PrintPresetSelector } from '@/components/print-kit';
 import { Icon } from './Icon.jsx';
 
 export function Viewer({ lesson }) {
@@ -26,8 +27,7 @@ export function Viewer({ lesson }) {
       <div className="model-tools"><button type="button" aria-label="缩小模型" title="缩小" onClick={() => renderer.current?.changeZoom(1/1.2)}>−</button><button type="button" aria-label="放大模型" title="放大" onClick={() => renderer.current?.changeZoom(1.2)}>+</button><button className="reset" type="button" aria-label="重置视角" title="重置视角" onClick={() => renderer.current?.reset()}><Icon name="rotate"/></button></div>
     </div>
     <div className="controls"><span className="control-label">对比典型值</span>
-      <div className="choices" aria-label="典型值">{lesson.choices.map((option, index) =>
-        <button type="button" key={option.label} aria-pressed={selected===index} onClick={() => choose(index)}>{option.label}</button>)}</div>
+      <PrintPresetSelector choices={lesson.choices} selectedIndex={selected} onSelect={choose} label="典型值"/>
     </div>
     <p className="observation" aria-live="polite">{choice.note}</p>
     {lesson.id === 'volume' && <p className="model-note">示意固定线条截面积为 0.08 mm²，假设只受体积流量限制。金色轨迹表示相同时间内的走线距离。</p>}

@@ -43,6 +43,15 @@ test('首页首屏可以进入真实参数，手机可跳到工艺', async ({ pa
     await expect(processPanel).toBeFocused();
     await expect(processPanel.getByRole('heading', { name: '工艺设置', exact: true })).toBeInViewport();
     await page.goto('/');
+    const search = page.getByRole('searchbox');
+    await search.fill('层高');
+    const submit = page.getByRole('button', { name: '查看全部搜索结果' });
+    await expect(submit).toBeInViewport();
+    await expect(submit.locator('kbd')).toBeHidden();
+    await submit.click();
+    await expect(page).toHaveURL(/#index\//);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('参数索引');
+    await page.goto('/');
   }
 
   for (const domainId of firstDomains) {
@@ -89,7 +98,7 @@ test('首页八个分组默认显示代表项，并可就地展开和键盘收�
       expect(initial.length).toBeLessThan(expected.length);
 
       const remainder = expected.length - initial.length;
-      const toggle = section.locator('summary');
+      const toggle = section.getByRole('button', { name: /^(展开|收起)其余/ });
       const expand = toggle.getByText(`展开其余 ${remainder} 项`, { exact: true });
       const collapse = toggle.getByText(`收起其余 ${remainder} 项`, { exact: true });
       await expand.click();
@@ -336,4 +345,20 @@ test('离线 320 像素下，搜索、分组及全部参数详解均可浏览', 
   }
   expect(errors).toEqual([]);
   expect(requests).toEqual([]);
+});
+
+test('组件样册可切换层高档位、展开示例并打开参数', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('link', { name: '组件样册' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('组件样册');
+  const layer = lessons.find(lesson => lesson.id === 'layer');
+  const preset = page.getByRole('group', { name: '层高典型值' })
+    .getByRole('button', { name: layer.choices[0].label, exact: true });
+  await preset.click();
+  await expect(preset).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('status')).toHaveText(layer.choices[0].note);
+  await expect(page.getByRole('link', { name: '墙层数', exact: true })).toBeHidden();
+  await page.getByRole('button', { name: /^展开示例参数/ }).click();
+  await page.getByRole('link', { name: '墙层数', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('墙层数');
 });
