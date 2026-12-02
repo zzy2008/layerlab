@@ -147,7 +147,7 @@ export const lessons = [
   },
   {
     id: 'brim', group: 'adhesion', name: 'Brim 宽度', english: 'Brim width',
-    keys: ['brim_width', 'brim_type'], aliases: ['Brim宽度', '边缘', '防翘边', '帽檐', '底边', '热床粘接'],
+    keys: ['brim_width'], aliases: ['Brim宽度', '边缘', '防翘边', '帽檐', '底边', '热床粘接'],
     path: ['工艺', '其他', '热床粘接', 'Brim宽度'],
     meaning: 'Brim 是围着模型底边铺的一圈薄边，像给细脚底座加一圈宽鞋底。宽度决定薄边向外铺多远，打印结束后要把它剥掉。',
     when: '底部很窄、模型较高，或者角落容易抬起时，可以增大薄边。它也会占用板面并增加清理工作，摆放多个模型时要留出间隔。',

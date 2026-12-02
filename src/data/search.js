@@ -6,11 +6,13 @@ const normalize = text => text.toLowerCase().replace(/[\s_·-]+/gu, '');
 export const groupFor = id => groups.find(group => group.id === id);
 export const lessonsFor = id => lessons.filter(lesson => lesson.group === id);
 export const entries = [...lessons, ...glossary];
+export const entryKind = entry => entry.tradeoff ? '参数详解' : entry.condition ? '简明释义' : '交互演示';
 export const entryHref = entry => '#' + (entry.condition ? 'reference/' : 'lesson/') + entry.id;
 
 // A symptom is a route to an observation, never a diagnosis.
 const symptoms = [
   { terms: ['拉丝','有细丝','有毛丝'], links: {
+    retractLength: '两柱之间有细丝时，先核对温度和耗材干燥状态，再观察回抽后起笔是否缺料。',
     nozzle: '空驶处有细丝时，核对喷嘴温度，并先排除耗材吸湿和回抽设置的影响。',
   }},
   { terms: ['支撑难拆','支撑拆不掉','支撑粘住'], links: {
@@ -35,14 +37,15 @@ function symptomLinks(query) {
   return symptoms.find(group => group.terms.some(term => value.includes(term)))?.links || {};
 }
 export function matchReason(query,id) { return symptomLinks(query)[id]; }
-export function searchLessons(query, groupId) {
+export function searchLessons(query, groupId, domainId) {
   const words = query.trim().split(/\s+/u).map(normalize);
   const reasons = symptomLinks(query);
   return entries.filter(entry => {
-    if (groupId && entry.group !== groupId) return false;
+    const group = groupFor(entry.group);
+    if ((domainId && group.domain !== domainId) || (groupId && group.id !== groupId)) return false;
     if (reasons[entry.id]) return true;
     const terms = [entry.name, entry.english, ...entry.keys, ...entry.aliases,
-      ...entry.path, groupFor(entry.group).name].map(normalize);
+      ...entry.path, group.name].map(normalize);
     return words.every(word => terms.some(term => term.includes(word)));
   });
 }

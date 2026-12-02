@@ -1,8 +1,8 @@
 import { StrictMode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { lessons } from './data/lessons.js';
-import { groups } from './data/groups.js';
-import { entries, entryHref, groupFor, lessonsFor, matchReason, searchLessons } from './data/search.js';
+import { domainFor, domains, groups, groupsFor } from './data/groups.js';
+import { entries, entryHref, entryKind, groupFor, lessonsFor, matchReason, searchLessons } from './data/search.js';
 import { Reference } from './components/Reference.jsx';
 import { glossary } from './data/glossary.js';
 import { Icon, Brand } from './components/Icon.jsx';
@@ -21,10 +21,12 @@ const getHash = () => location.hash;
 function decoded(text) {
   try { return decodeURIComponent(text); } catch { return text; }
 }
-function Navigation({home, openGuide}) {
+function Navigation({home, activeDomain, openGuide}) {
   return <nav className="navigation" aria-label="主导航">
     <a aria-current={home ? 'page':undefined} href="#home"><Icon name="layers"/>设置总览</a>
-    <a aria-current={!home ? 'page':undefined} href="#index"><Icon name="index"/>参数索引</a>
+    {domains.map(domain => <a key={domain.id} aria-label={domain.name} aria-current={activeDomain === domain.id ? 'location' : undefined} href={'#'+domain.id}>
+      <Icon name={domain.icon}/>{domain.shortName}</a>)}
+    <a aria-current={!home && !activeDomain ? 'page':undefined} href="#index"><Icon name="index"/>参数索引</a>
     <button onClick={openGuide}><Icon name="book"/>使用指南</button>
   </nav>;
 }
@@ -33,31 +35,54 @@ function Home() {
   return <><section className="hero"><div className="intro">
     <span className="kicker"><Icon name="layers"/> 交互式切片手册</span>
     <h1>Bambu Studio<br/>设置手册</h1>
-    <p>按软件目录查参数，用三维模型对比每次调整。</p>
+    <p>按耗材或工艺查设置，切换典型值，看看模型哪里会变。</p>
     <Search value={query} onChange={setQuery} suggestions placeholder="搜索设置，例如「层高」"/>
   </div><Viewer lesson={lessons.find(l => l.id==='layer')} compact/></section><Directory/></>;
 }
-function Index({group,query}) {
+function Index({group, domain, query}) {
   const [term,setTerm] = useState(query);
-  const results = searchLessons(term,group?.id);
+  const results = searchLessons(term, group?.id, domain?.id);
+  const title = group?.name || domain?.name || '参数索引';
+  const visibleGroups = group ? [group] : domain ? groupsFor(domain.id) : groups;
+  const scope = group || domain;
+  const sections = new Map();
+  for (const entry of results) {
+    const key = group ? entry.path[2] || group.name : entry.group;
+    if (!sections.has(key)) sections.set(key, []);
+    sections.get(key).push(entry);
+  }
+  const sectionKeys = group ? [...sections.keys()] : visibleGroups.map(g => g.id);
   return <section className="page">
-    <div className="crumb"><a href="#home">设置总览</a> / {group?.name || '参数索引'}</div>
-    <h1>{group?.name || '参数索引'}</h1>
-    <p className="lede">{group?.brief || '按软件名称、常见别名或配置键查找设置。'}</p>
-    <Search value={term} onChange={setTerm} placeholder={group ? '搜索本组参数' : '搜索全部 '+entries.length+' 项参数'}/>
-    <div className="results">{groups.map(g => {
-      const found = results.filter(l => l.group===g.id);
-      if (!found.length) return null;
-      return <section key={g.id}><h2>{g.parent}</h2>{found.map(l => <a className="result" key={l.id} href={entryHref(l)}>
-        <div><strong>{l.name}</strong><code>{l.keys[0]}</code>{matchReason(term,l.id) && <p className="reason">{matchReason(term,l.id)}</p>}</div><small className="entry-kind">{l.condition ? '简明释义' : '交互演示'}</small><Icon name="next"/></a>)}</section>;
+    <div className="crumb"><a href="#home">设置总览</a> / {group && <><a href={'#'+domain.id}>{domain.name}</a> / </>}{title}</div>
+    <h1>{title}</h1>
+    <p className="lede">{scope?.brief || '按软件名称、常见别名或配置键查找设置。'}</p>
+    <Search value={term} onChange={setTerm} placeholder={scope ? '搜索'+title+'中的参数' : '搜索全部 '+entries.length+' 项参数'}/>
+    {!group && <nav className="topic-links" aria-label={domain ? '进入分组' : '按面板浏览'}>
+      {domain ? visibleGroups.map(g => <a key={g.id} href={'#group/'+g.id}>{g.name}</a>)
+        : domains.map(d => <a key={d.id} href={'#'+d.id}>{d.name}</a>)}
+    </nav>}
+    <p className="result-count" role="status">{term.trim() ? '找到' : '收录'} {results.length} 项参数</p>
+    <div className="results">{sectionKeys.map(key => {
+      const found = sections.get(key);
+      if (!found) return null;
+      const heading = group ? key : groupFor(key).parent;
+      return <section key={key}><h2>{domain && !group
+        ? <a className="group-title" href={'#group/'+key}>{heading}<Icon name="next"/></a>
+        : heading}</h2>{found.map(entry => {
+        const reason = matchReason(term,entry.id);
+        return <a className="result" key={entry.id} href={entryHref(entry)}>
+          <div><strong>{entry.name}</strong><code>{entry.keys[0]}</code>{reason && <p className="reason">{reason}</p>}</div>
+          <small className="entry-kind">{entryKind(entry)}</small><Icon name="next"/>
+        </a>;
+      })}</section>;
     })}</div>
-    {!results.length && <p className="empty" role="status">未找到匹配项。可以试试“层厚”“床温”或“墙层数”。</p>}
+    {!results.length && <div className="empty">当前范围内没有匹配项。{scope && <a className="text-link" href={'#index/'+encodeURIComponent(term.trim())}>在全部参数中搜索</a>}</div>}
   </section>;
 }
 function Lesson({lesson}) {
   const group = groupFor(lesson.group);
   const related = lessonsFor(lesson.group).filter(l => l!==lesson);
-  return <article className="page lesson"><div className="crumb"><a href="#home">设置总览</a> / <a href={'#group/'+group.id}>{group.name}</a> / {lesson.name}</div>
+  return <article className="page lesson"><div className="crumb"><a href="#home">设置总览</a> / <a href={'#'+group.domain}>{domainFor(group.domain).name}</a> / <a href={'#group/'+group.id}>{group.name}</a> / {lesson.name}</div>
     <div className="lesson-heading"><p className="technical">{lesson.english}</p><h1>{lesson.name}</h1>
       <p className="path">{lesson.path.join(' › ')}</p></div>
     <div className="lesson-grid"><div className="lesson-intro"><h2>这个设置管什么</h2><p>{lesson.meaning}</p></div>
@@ -87,16 +112,18 @@ function App() {
   const hash=useSyncExternalStore(subscribe,getHash);
   const [view,raw='']=hash.slice(1).split('/');
   const lesson=view==='lesson'&&lessons.find(l=>l.id===raw);
-  const group=view==='group'&&groupFor(raw);
+  const group=view==='group' ? groupFor(raw) : undefined;
+  const domain=domainFor(group?.domain || view);
   const reference=view==='reference'&&glossary.find(entry=>entry.id===raw);
-  const index=view==='index'||Boolean(group);
+  const index=view==='index'||Boolean(domain);
+  const activeDomain=domain?.id || groupFor((lesson || reference)?.group)?.domain;
   const home=!index&&!lesson&&!reference;
   const guide=useRef(null);
   const main=useRef(null);
   const pendingSearch=useRef(false);
   const previous=useRef(hash);
   useEffect(()=>{
-    document.title=(lesson?.name || reference?.name || group?.name || (index?'参数索引':'Bambu Studio 设置手册'))+' · LayerLab';
+    document.title=(lesson?.name || reference?.name || group?.name || domain?.name || (index?'参数索引':'Bambu Studio 设置手册'))+' · LayerLab';
     if(previous.current!==hash){
       previous.current=hash;
       window.scrollTo(0,0);
@@ -106,7 +133,7 @@ function App() {
       main.current.querySelector('input[type=search]')?.focus();
       pendingSearch.current=false;
     }
-  },[hash,index,lesson,reference,group]);
+  },[hash,index,lesson,reference,group,domain]);
   useEffect(()=>{
     function shortcut(e){
       if(e.key!=='/'||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea')||guide.current.open)return;
@@ -122,8 +149,8 @@ function App() {
   },[]);
   return <><a className="skip" href="#content" onClick={e=>{e.preventDefault();main.current.focus()}}>跳到内容</a>
     <header><div className="header-inner"><Brand/><span className="brand-sub">切片参数手册</span>
-      <Navigation home={home} openGuide={()=>guide.current.showModal()}/><ThemeSwitch/></div></header>
-    <main ref={main} id="content" tabIndex={-1}>{home ? <Home/> : lesson ? <Lesson key={lesson.id} lesson={lesson}/> : reference ? <Reference entry={reference}/> : <Index key={hash} group={group} query={index&&view==='index'?decoded(raw):''}/>}</main>
+      <Navigation home={home} activeDomain={activeDomain} openGuide={()=>guide.current.showModal()}/><ThemeSwitch/></div></header>
+    <main ref={main} id="content" tabIndex={-1}>{home ? <Home/> : lesson ? <Lesson key={lesson.id} lesson={lesson}/> : reference ? <Reference entry={reference}/> : <Index key={hash} group={group} domain={domain} query={index&&view==='index'?decoded(raw):''}/>}</main>
     <footer><Brand/><span>Bambu Studio 设置手册 · 界面参考 2.9.2</span></footer>
     <Guide element={guide}/>
   </>;
