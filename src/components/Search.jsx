@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react';
 import { entryHref, matchReason, searchLessons, groupFor } from '../data/search.js';
-import { Button, Input } from '@/components/print-kit';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Icon } from './Icon.jsx';
 
 export function Search({ value, onChange, suggestions=false, placeholder='搜索中文名、英文名或配置键' }) {

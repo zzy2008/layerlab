@@ -10,9 +10,11 @@ import { Viewer } from './components/Viewer.jsx';
 import { Directory } from './components/Directory.jsx';
 import { Search } from './components/Search.jsx';
 import { SliceComparison } from './components/SliceComparison.jsx';
-import { Button } from '@/components/print-kit';
+import { FolioLink } from '@/components/folio';
+import SectionStudy from '@/components/folio/SectionStudy';
 import { Components } from './components/Components.jsx';
 import { ThemeSwitch } from './components/ThemeSwitch.jsx';
+import './components/folio/theme.css';
 import './styles.css';
 
 function subscribe(notify) {
@@ -37,21 +39,21 @@ function Home() {
   const [demoOpen,setDemoOpen] = useState(false);
   const layer = lessons.find(lesson => lesson.id === 'layer');
   return <>
-    <section className="home-heading" aria-labelledby="home-title">
-      <div>
-        <h1 id="home-title">Bambu Studio <span>设置手册</span></h1>
-        <p>按耗材和工艺查阅切片设置。</p>
-      </div>
-      <div className="home-tools">
+    <section className="home-hero" aria-labelledby="home-title">
+      <div className="hero-copy" data-enter>
+        <p className="hero-product">Bambu Studio</p>
+        <h1 id="home-title">切片设置手册</h1>
+        <p className="hero-lede">按 Studio 里的位置查温度、层高和支撑。</p>
         <Search value={query} onChange={setQuery} suggestions placeholder="搜索参数，例如「层高」"/>
-        <Button asChild variant="outline" className="home-index"><a href="#index">全部 {entries.length} 项<Icon name="next"/></a></Button>
+        <FolioLink className="home-index" href="#index">全部 {entries.length} 项参数</FolioLink>
       </div>
+      <SectionStudy className="hero-study"/>
     </section>
     <Directory>
       <details className="home-demo" onToggle={event => setDemoOpen(event.currentTarget.open)}>
         <summary><Icon name="cube"/>层高交互演示<Icon name="next"/></summary>
         {demoOpen && <Viewer lesson={layer}/>}
-        <a className="text-link" href={entryHref(layer)}>查看层高参数与真实切片对照</a>
+        <FolioLink href={entryHref(layer)}>查看层高参数与真实切片对照</FolioLink>
       </details>
     </Directory>
   </>;
@@ -171,10 +173,10 @@ function App() {
     document.addEventListener('keydown',shortcut);return()=>document.removeEventListener('keydown',shortcut);
   },[]);
   return <><a className="skip" href="#content" onClick={e=>{e.preventDefault();main.current.focus()}}>跳到内容</a>
-    <header><div className="header-inner"><Brand/><span className="brand-sub">切片参数手册</span>
+    <header><div className="header-inner"><Brand/>
       <Navigation index={index} home={home} activeDomain={activeDomain} openGuide={()=>guide.current.showModal()}/><ThemeSwitch/></div></header>
     <main ref={main} id="content" tabIndex={-1}>{home ? <Home/> : components ? <Components/> : lesson ? <Lesson key={lesson.id} lesson={lesson}/> : reference ? <Reference entry={reference}/> : <Index key={hash} group={group} domain={domain} query={index&&view==='index'?decoded(raw):''}/>}</main>
-    <footer><Brand/><span>Bambu Studio 设置手册 · 界面参考 2.9.2</span><a href="#components">组件样册</a></footer>
+    <footer><Brand/><span>Bambu Studio 设置手册 · 界面参考 2.9.2</span><FolioLink href="#components">组件样册</FolioLink></footer>
     <Guide element={guide}/>
   </>;
 }

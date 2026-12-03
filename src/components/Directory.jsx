@@ -1,8 +1,6 @@
 import { domains, groups, groupsFor } from '../data/groups.js';
 import { entries, entryHref } from '../data/search.js';
-import { Button, GroupDisclosure, ParameterLink, SpecimenPanel } from '@/components/print-kit';
-import { SpecimenFigure } from './print-kit/SpecimenFigure.jsx';
-import { Icon } from './Icon.jsx';
+import { ChapterIndex, FoldoutIndex, FolioLink, ParameterRow } from '@/components/folio';
 
 const featuredIds = {
   filament: ['nozzle', 'bed', 'flowRatio', 'volume'],
@@ -29,40 +27,44 @@ function DirectoryGroup({ group }) {
   const title = 'home-group-' + group.id;
   return <section className="directory-group" aria-labelledby={title}>
     <div className="directory-group-heading">
-      <h3 id={title}><a href={'#group/' + group.id}>{group.name}<Icon name="next"/></a></h3>
+      <h3 id={title}><FolioLink href={'#group/' + group.id}>{group.name}</FolioLink></h3>
       <span>{groupEntries.length} 项</span>
     </div>
-    <GroupDisclosure items={ordered} renderItem={entry =>
-      <ParameterLink href={entryHref(entry)}>{entry.name}</ParameterLink>}/>
+    <FoldoutIndex items={ordered} renderItem={entry =>
+      <ParameterRow href={entryHref(entry)}>{entry.name}</ParameterRow>}/>
   </section>;
 }
 
+const descriptions = {
+  materials: '温度、挤出、冷却与回抽',
+  process: '质量、强度、速度、支撑与热床粘接',
+};
+
+export const directoryChapters = domains.map(domain => ({
+  id: domain.id,
+  href: '#home-' + domain.id,
+  title: domain.name,
+  description: descriptions[domain.id],
+  count: totalsByDomain[domain.id],
+}));
+
 function DirectoryColumn({ domain }) {
-  const tone = domain.id === 'materials' ? 'material' : 'process';
-  const description = domain.id === 'materials' ? '温度、挤出、冷却与回抽' : '质量、强度、速度与支撑';
-  return <SpecimenPanel id={'home-' + domain.id} className="directory-column" tone={tone}
-    title={<a href={'#' + domain.id}>{domain.name}</a>}
-    description={description} count={totalsByDomain[domain.id]}
-    figure={<SpecimenFigure kind={tone}/>}>
+  const title = 'directory-title-' + domain.id;
+  return <section id={'home-' + domain.id} className="directory-column" aria-labelledby={title} tabIndex={-1}>
+    <div className="directory-title">
+      <h2 id={title}><FolioLink href={'#' + domain.id}>{domain.name}</FolioLink></h2>
+      <p>{descriptions[domain.id]} <span>{totalsByDomain[domain.id]} 项</span></p>
+    </div>
     {groupsFor(domain.id).map(group => <DirectoryGroup key={group.id} group={group}/>)}
-  </SpecimenPanel>;
+  </section>;
 }
 
 export function Directory({ children }) {
   return <section className="directory" aria-label="设置目录">
-    <nav className="directory-nav" aria-label="跳到首页目录分栏">
-      {domains.map(domain => <Button key={domain.id} asChild variant="outline">
-        <a className={'directory-' + domain.id} href={'#home-' + domain.id} aria-label={domain.name}
-          aria-describedby={'home-count-' + domain.id}>
-          <span><Icon name={domain.icon}/>{domain.name}</span>
-          <small id={'home-count-' + domain.id}>{totalsByDomain[domain.id]} 项</small>
-        </a>
-      </Button>)}
-      <Button asChild variant="outline"><a className="directory-index" href="#index"><span>全部参数</span><small>{entries.length} 项</small></a></Button>
-    </nav>
+    <ChapterIndex className="directory-nav" label="跳到首页目录分栏" chapters={directoryChapters}/>
     <div className="directory-columns">
       {domains.map(domain => <DirectoryColumn key={domain.id} domain={domain}/>)}
-      {children}
     </div>
+    {children}
   </section>;
 }

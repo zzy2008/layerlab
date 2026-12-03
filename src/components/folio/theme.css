@@ -1,0 +1,275 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" source(none);
+@source "../../";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-background: var(--folio-paper);
+  --color-foreground: var(--folio-ink);
+  --color-card: var(--folio-surface);
+  --color-card-foreground: var(--folio-ink);
+  --color-primary: var(--folio-accent-fill);
+  --color-primary-foreground: var(--folio-on-accent);
+  --color-secondary: var(--folio-soft);
+  --color-secondary-foreground: var(--folio-ink);
+  --color-muted: var(--folio-soft);
+  --color-muted-foreground: var(--folio-muted);
+  --color-accent: var(--folio-soft);
+  --color-accent-foreground: var(--folio-ink);
+  --color-destructive: var(--folio-alert);
+  --color-border: var(--folio-rule);
+  --color-input: var(--folio-rule-strong);
+  --color-ring: var(--folio-accent);
+}
+
+:root {
+  --folio-paper: #f8f5ee;
+  --folio-surface: #fffcf6;
+  --folio-soft: #eee8dd;
+  --folio-ink: #252320;
+  --folio-muted: #615950;
+  --folio-rule: #d8d0c2;
+  --folio-rule-strong: #8c8074;
+  --folio-accent: #a44029;
+  --folio-accent-fill: #a44029;
+  --folio-on-accent: #fff7ed;
+  --folio-alert: #aa2929;
+  --folio-shadow: 0 12px 28px #3020181a;
+
+  --folio-type-display: "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif;
+  --folio-type-body: "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+
+  --ink: var(--folio-ink);
+  --muted: var(--folio-muted);
+  --line: var(--folio-rule);
+  --surface: var(--folio-surface);
+  --soft: var(--folio-soft);
+  --accent-text: var(--folio-accent);
+}
+
+:root[data-theme="dark"] {
+  --folio-paper: #201e1b;
+  --folio-surface: #282420;
+  --folio-soft: #342e28;
+  --folio-ink: #f5eadb;
+  --folio-muted: #c2b4a3;
+  --folio-rule: #544b40;
+  --folio-rule-strong: #9c8d7e;
+  --folio-accent: #ffa283;
+  --folio-accent-fill: #ee987c;
+  --folio-on-accent: #251813;
+  --folio-alert: #ffa297;
+  --folio-shadow: 0 12px 28px #100b0766;
+}
+
+:where([data-slot="button"], [data-slot="card"], [data-slot="input"]) {
+  border-style: solid;
+}
+
+.folio-chapters ul,
+.folio-parameter-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.folio-chapters ul {
+  border-block-start: 1px solid var(--folio-rule);
+}
+
+.folio-chapter,
+.folio-parameter,
+.folio-link {
+  min-height: 44px;
+  color: var(--folio-ink);
+}
+
+.folio-chapter,
+.folio-parameter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  border-block-end: 1px solid var(--folio-rule);
+  padding: .55rem .35rem;
+}
+
+.folio-chapter {
+  padding-block: clamp(.75rem, 1.5vw, 1.05rem);
+}
+
+.folio-chapter-copy,
+.folio-parameter-copy {
+  display: grid;
+  gap: .2rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.folio-chapter-copy strong {
+  font: 700 clamp(1.15rem, 1.9vw, 1.5rem)/1.2 var(--folio-type-display);
+}
+
+.folio-chapter-copy > span,
+.folio-parameter-description,
+.folio-chapter-meta {
+  color: var(--folio-muted);
+  font-size: .8125rem;
+  line-height: 1.5;
+}
+
+.folio-chapter-meta {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: clamp(.15rem, 1vw, .6rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.folio-parameter-name {
+  font-size: .9375rem;
+  font-weight: 600;
+}
+
+.folio-chapter .icon,
+.folio-parameter .icon,
+.folio-link .icon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--folio-accent);
+}
+
+.folio-link {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  color: var(--folio-accent);
+  font-size: .9rem;
+  text-decoration: underline;
+  text-underline-offset: .27em;
+  text-decoration-thickness: .065em;
+}
+
+.folio-chapter:hover,
+.folio-parameter:hover {
+  color: var(--folio-accent);
+  background: var(--folio-soft);
+}
+
+.folio-link:hover {
+  text-decoration-thickness: .12em;
+}
+
+.folio-foldout .folio-foldout-trigger {
+  min-height: 44px;
+  max-width: 100%;
+  height: auto;
+  padding: .5rem .35rem;
+  color: var(--folio-accent);
+  background: transparent;
+  border: 0;
+  border-radius: .125rem;
+  text-align: start;
+  white-space: normal;
+  font-weight: 650;
+}
+
+.folio-foldout .folio-foldout-trigger:hover {
+  background: var(--folio-soft);
+}
+
+.folio-foldout-trigger .icon {
+  rotate: 90deg;
+}
+
+.folio-foldout-trigger[data-state="open"] .icon {
+  rotate: -90deg;
+}
+
+.folio-foldout-content {
+  overflow: clip;
+}
+
+.folio-foldout-content .folio-parameter:focus-visible {
+  outline-offset: -2px;
+}
+
+.folio-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .375rem;
+}
+
+.folio-steps [data-slot="button"] {
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  height: auto;
+  padding: .375rem .65rem;
+  border: 1px solid var(--folio-rule-strong);
+  border-radius: .1875rem;
+  box-shadow: none;
+  color: var(--folio-ink);
+  background: var(--folio-surface);
+  font: 620 .875rem/1.35 var(--folio-type-body);
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.folio-steps [data-slot="button"]:hover {
+  background: var(--folio-soft);
+}
+
+.folio-steps [data-slot="button"][aria-pressed="true"] {
+  border-color: var(--folio-accent-fill);
+  color: var(--folio-on-accent);
+  background: var(--folio-accent-fill);
+}
+
+.folio-steps [data-slot="button"]:focus-visible,
+.folio-foldout .folio-foldout-trigger:focus-visible {
+  outline: 2px solid var(--folio-accent);
+  outline-offset: 3px;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .folio-chapter .icon,
+  .folio-parameter .icon,
+  .folio-link .icon,
+  .folio-foldout-trigger .icon {
+    transition: transform 160ms ease-out, rotate 160ms ease-out;
+  }
+
+  .folio-chapter:hover .icon,
+  .folio-parameter:hover .icon,
+  .folio-link:hover .icon {
+    transform: translateX(2px);
+  }
+
+  .folio-foldout-content[data-state="open"] {
+    animation: folio-unfold 220ms ease-out;
+  }
+
+  .folio-foldout-content[data-state="closed"]:not([hidden]) {
+    animation: folio-refold 180ms ease-in;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="button"], [data-slot="input"] {
+    transition: none;
+  }
+}
+
+@keyframes folio-unfold {
+  from { height: 0; opacity: 0; }
+  to { height: var(--radix-collapsible-content-height); opacity: 1; }
+}
+
+@keyframes folio-refold {
+  from { height: var(--radix-collapsible-content-height); opacity: 1; }
+  to { height: 0; opacity: 0; }
+}

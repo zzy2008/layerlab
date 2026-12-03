@@ -43,6 +43,10 @@ test('首页首屏可以进入真实参数，手机可跳到工艺', async ({ pa
     await expect(processPanel).toBeFocused();
     await expect(processPanel.getByRole('heading', { name: '工艺设置', exact: true })).toBeInViewport();
     await page.goto('/');
+    await page.setViewportSize({ width: 390, height: 844 });
+    expect(await linksInFirstView(parameterLinks(directory))).toContain('#lesson/nozzle');
+    await expect(quickNav.getByRole('link', { name: /工艺/ })).toBeInViewport();
+    await page.setViewportSize({ width: 320, height: 680 });
     const search = page.getByRole('searchbox');
     await search.fill('层高');
     const submit = page.getByRole('button', { name: '查看全部搜索结果' });
@@ -361,4 +365,39 @@ test('组件样册可切换层高档位、展开示例并打开参数', async ({
   await page.getByRole('button', { name: /^展开示例参数/ }).click();
   await page.getByRole('link', { name: '墙层数', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('墙层数');
+});
+
+test('离线试件可用键盘切换视角并遵循减少动态效果设置', async ({ page, context }) => {
+  await context.setOffline(true);
+  const base = pathToFileURL(resolve('dist/offline.html')).href;
+  await page.goto(base);
+  const study = page.locator('.hero-study');
+  const exterior = study.getByRole('radio', { name: '外形' });
+  const section = study.getByRole('radio', { name: '剖面' });
+  const activeImage = study.getByRole('img');
+  await expect(exterior).toBeChecked();
+  await expect(activeImage).toHaveAttribute('alt', /FDM 打印层纹/);
+  await expect(activeImage).toHaveCSS('transition-duration', '0s');
+  await expect(page.locator('.hero-copy')).toHaveCSS('animation-name', 'none');
+  await expect(page.getByRole('button', { name: /^展开其余/ }).first()).toHaveCSS('transition-duration', '0s');
+  const exteriorSource = await activeImage.getAttribute('src');
+  expect(exteriorSource).toMatch(/^data:image\/webp;base64,/);
+  expect(await activeImage.evaluate(image => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0);
+
+  await exterior.focus();
+  await exterior.press('ArrowRight');
+  await expect(section).toBeFocused();
+  await expect(section).toBeChecked();
+  await expect(activeImage).toHaveAttribute('alt', /交叉网格填充/);
+  expect(await activeImage.getAttribute('src')).not.toBe(exteriorSource);
+  expect(await activeImage.evaluate(image => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0);
+
+  await page.goto(base + '#components');
+  const catalog = page.getByRole('heading', { name: '外形与剖面' }).locator('..');
+  await catalog.getByText('剖面', { exact: true }).click();
+  await expect(catalog.getByRole('img')).toHaveAttribute('alt', /交叉网格填充/);
+  await page.getByRole('navigation', { name: '章节示例' }).getByRole('link', { name: /工艺设置/ }).click();
+  const process = homeDirectory(page).getByRole('region', { name: '工艺设置', exact: true });
+  await expect(process).toBeFocused();
+  await expect(process.getByRole('heading', { name: '工艺设置', exact: true })).toBeInViewport();
 });

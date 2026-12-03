@@ -5,8 +5,8 @@
   "tsx": false,
   "tailwind": {
     "config": "",
-    "css": "src/components/print-kit/theme.css",
-    "baseColor": "slate",
+    "css": "src/components/folio/theme.css",
+    "baseColor": "stone",
     "cssVariables": true
   },
   "iconLibrary": "lucide",
