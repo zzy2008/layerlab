@@ -6,6 +6,15 @@ import { domains, groupsFor } from '../src/data/groups.js';
 import { entries, entryHref, groupFor } from '../src/data/search.js';
 
 const homeDirectory = page => page.getByRole('region', { name: '设置目录', exact: true });
+const themeSelect = page => page.getByRole('combobox', { name: '外观主题', exact: true });
+async function expectTheme(page, theme) {
+  const root = page.locator('html');
+  await expect(root).toHaveAttribute('data-theme', theme);
+  await expect(root).toHaveCSS('color-scheme', theme);
+  await expect(page.locator('meta[name="theme-color"]'))
+    .toHaveAttribute('content', theme === 'dark' ? '#201e1b' : '#f8f5ee');
+}
+
 const parameterLinks = scope => scope.getByRole('link').and(
   scope.locator('a[href^="#lesson/"], a[href^="#reference/"]'),
 );
@@ -174,14 +183,17 @@ test('离线文件独立运行，窄屏无横向溢出', async ({ page, context 
   const requests = [];
   page.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
   await context.setOffline(true);
+  await page.emulateMedia({ colorScheme: 'light' });
   await page.goto(pathToFileURL(resolve('dist/offline.html')).href);
   await expect(homeDirectory(page)).toBeVisible();
+  await expectTheme(page, 'light');
   for (const width of [320, 375, 650, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   }
   await page.setViewportSize({ width: 320, height: 680 });
-  await page.getByRole('button', { name: '切换到浅色主题' }).click();
+  await themeSelect(page).selectOption('dark');
+  await expectTheme(page, 'dark');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const section = homeDirectory(page).getByRole('region', { name: '耗材丝', exact: true });
   const expand = section.getByText(/^展开其余 \d+ 项$/);
@@ -200,13 +212,80 @@ test('离线文件独立运行，窄屏无横向溢出', async ({ page, context 
   expect(requests).toEqual([]);
 });
 
-test('首次深色、主题记忆及简明参数检索', async ({ page }) => {
+for (const [systemTheme, opposite] of [['light', 'dark'], ['dark', 'light']]) {
+  test(`首次跟随系统${systemTheme === 'light' ? '浅色' : '深色'}，切换后即时生效`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: systemTheme });
+    await page.route('**/*.js', route => route.abort());
+    await page.goto('/');
+    await expectTheme(page, systemTheme);
+    await page.unroute('**/*.js');
+    await page.reload();
+    await expect(themeSelect(page)).toHaveValue('system');
+    await page.emulateMedia({ colorScheme: opposite });
+    await expectTheme(page, opposite);
+    await expect(themeSelect(page)).toHaveValue('system');
+  });
+}
+
+test('记住手动主题，可恢复跟随系统', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/');
-  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
-  await page.getByRole('button',{name:'切换到浅色主题'}).click();
+  const select = themeSelect(page);
+  await select.selectOption('dark');
+  await expectTheme(page, 'dark');
   await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-theme','light');
-  await page.getByRole('button',{name:'切换到深色主题'}).click();
+  await expect(select).toHaveValue('dark');
+  await expectTheme(page, 'dark');
+  await select.selectOption('light');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expectTheme(page, 'light');
+  await page.reload();
+  await expect(select).toHaveValue('light');
+  await expectTheme(page, 'light');
+  await select.selectOption('system');
+  await expectTheme(page, 'dark');
+  await page.reload();
+  await expect(select).toHaveValue('system');
+  await expectTheme(page, 'dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expectTheme(page, 'light');
+});
+
+test('主导航在 760 像素处切换布局，品牌和主题控件不重叠', async ({ page }) => {
+  await page.setViewportSize({ width: 759, height: 844 });
+  await page.goto('/');
+  const header = page.getByRole('banner');
+  const brand = header.getByRole('link', { name: 'LayerLab 首页', exact: true });
+  const navigation = header.getByRole('navigation', { name: '主导航' });
+  const select = themeSelect(page);
+  await expect(navigation).toHaveCSS('position', 'fixed');
+  for (const width of [760, 768]) {
+    await page.setViewportSize({ width, height: 844 });
+    await expect(navigation).toHaveCSS('position', 'static');
+    const [brandBox, navBox, selectBox] = await Promise.all([
+      brand.boundingBox(),
+      navigation.boundingBox(),
+      select.boundingBox(),
+    ]);
+    expect(brandBox.x + brandBox.width).toBeLessThan(navBox.x);
+    expect(navBox.x + navBox.width).toBeLessThan(selectBox.x);
+    expect(selectBox.x + selectBox.width).toBeLessThan(width);
+  }
+});
+
+for (const [storedTheme, systemTheme] of [['dark', 'light'], ['light', 'dark']]) {
+  test(`读取旧版手动${storedTheme === 'light' ? '浅色' : '深色'}偏好`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: systemTheme });
+    await page.goto('/');
+    await page.evaluate(theme => localStorage.setItem('layerlab-theme', theme), storedTheme);
+    await page.reload();
+    await expect(themeSelect(page)).toHaveValue(storedTheme);
+    await expectTheme(page, storedTheme);
+  });
+}
+
+test('简明参数检索', async ({ page }) => {
+  await page.goto('/');
   await page.getByRole('searchbox').fill('支撑难拆');
   await expect(page.locator('.suggestions')).toContainText('底面');
   await page.locator('.suggestions a').filter({hasText:'顶部接触面线距'}).click();
@@ -367,37 +446,30 @@ test('组件样册可切换层高档位、展开示例并打开参数', async ({
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('墙层数');
 });
 
-test('离线试件可用键盘切换视角并遵循减少动态效果设置', async ({ page, context }) => {
+test('离线首页与样册移除示例图，保留章节导航和层高交互演示', async ({ page, context }) => {
+  const requests = [];
+  page.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
   await context.setOffline(true);
   const base = pathToFileURL(resolve('dist/offline.html')).href;
   await page.goto(base);
-  const study = page.locator('.hero-study');
-  const exterior = study.getByRole('radio', { name: '外形' });
-  const section = study.getByRole('radio', { name: '剖面' });
-  const activeImage = study.getByRole('img');
-  await expect(exterior).toBeChecked();
-  await expect(activeImage).toHaveAttribute('alt', /FDM 打印层纹/);
-  await expect(activeImage).toHaveCSS('transition-duration', '0s');
+  await expect(page.getByRole('main').getByRole('img')).toHaveCount(0);
   await expect(page.locator('.hero-copy')).toHaveCSS('animation-name', 'none');
   await expect(page.getByRole('button', { name: /^展开其余/ }).first()).toHaveCSS('transition-duration', '0s');
-  const exteriorSource = await activeImage.getAttribute('src');
-  expect(exteriorSource).toMatch(/^data:image\/webp;base64,/);
-  expect(await activeImage.evaluate(image => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0);
 
-  await exterior.focus();
-  await exterior.press('ArrowRight');
-  await expect(section).toBeFocused();
-  await expect(section).toBeChecked();
-  await expect(activeImage).toHaveAttribute('alt', /交叉网格填充/);
-  expect(await activeImage.getAttribute('src')).not.toBe(exteriorSource);
-  expect(await activeImage.evaluate(image => image.decode().then(() => image.naturalWidth))).toBeGreaterThan(0);
-
-  await page.goto(base + '#components');
-  const catalog = page.getByRole('heading', { name: '外形与剖面' }).locator('..');
-  await catalog.getByText('剖面', { exact: true }).click();
-  await expect(catalog.getByRole('img')).toHaveAttribute('alt', /交叉网格填充/);
+  await page.getByRole('link', { name: '组件样册' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('组件样册');
+  await expect(page.getByRole('main').getByRole('img')).toHaveCount(0);
   await page.getByRole('navigation', { name: '章节示例' }).getByRole('link', { name: /工艺设置/ }).click();
-  const process = homeDirectory(page).getByRole('region', { name: '工艺设置', exact: true });
+  const directory = homeDirectory(page);
+  const process = directory.getByRole('region', { name: '工艺设置', exact: true });
   await expect(process).toBeFocused();
   await expect(process.getByRole('heading', { name: '工艺设置', exact: true })).toBeInViewport();
+
+  const preview = directory.getByText('层高交互演示', { exact: true });
+  await preview.press('Enter');
+  await expect(directory.locator('canvas')).toBeVisible();
+  await directory.getByRole('link', { name: '查看层高参数与真实切片对照' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('层高');
+  await expect(page.locator('.stage canvas')).toBeVisible();
+  expect(requests).toEqual([]);
 });

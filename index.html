@@ -1,17 +1,27 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="dark">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#201e1b">
+  <meta name="theme-color" content="#f8f5ee">
   <meta name="description" content="用可旋转的三维示意比较 Bambu Studio 常用切片参数，按中文原名、英文名或配置键查阅。">
   <script>
-    try {
-      if (localStorage.getItem('layerlab-theme') === 'light') {
-        document.documentElement.dataset.theme = 'light';
-        document.querySelector('meta[name="theme-color"]').content = '#f8f5ee';
+    {
+      let saved;
+      try {
+        saved = localStorage.getItem('layerlab-theme');
+      } catch { /* Use the system preference when storage is unavailable. */ }
+      const { dataset } = document.documentElement;
+      if (saved === 'light' || saved === 'dark') {
+        dataset.themePreference = saved;
       }
-    } catch { /* Default to dark when storage is unavailable. */ }
+      const theme = dataset.themePreference ||
+        (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      dataset.theme = theme;
+      if (theme === 'dark') {
+        document.querySelector('meta[name="theme-color"]').content = '#201e1b';
+      }
+    }
   </script>
   <title>LayerLab · Bambu Studio 设置手册</title>
   <link rel="icon" href="./mark.svg" type="image/svg+xml">

@@ -11,7 +11,6 @@ import { Directory } from './components/Directory.jsx';
 import { Search } from './components/Search.jsx';
 import { SliceComparison } from './components/SliceComparison.jsx';
 import { FolioLink } from '@/components/folio';
-import SectionStudy from '@/components/folio/SectionStudy';
 import { Components } from './components/Components.jsx';
 import { ThemeSwitch } from './components/ThemeSwitch.jsx';
 import './components/folio/theme.css';
@@ -40,14 +39,15 @@ function Home() {
   const layer = lessons.find(lesson => lesson.id === 'layer');
   return <>
     <section className="home-hero" aria-labelledby="home-title">
-      <div className="hero-copy" data-enter>
+      <div className="hero-copy">
         <p className="hero-product">Bambu Studio</p>
         <h1 id="home-title">切片设置手册</h1>
         <p className="hero-lede">按 Studio 里的位置查温度、层高和支撑。</p>
+      </div>
+      <div className="hero-search">
         <Search value={query} onChange={setQuery} suggestions placeholder="搜索参数，例如「层高」"/>
         <FolioLink className="home-index" href="#index">全部 {entries.length} 项参数</FolioLink>
       </div>
-      <SectionStudy className="hero-study"/>
     </section>
     <Directory>
       <details className="home-demo" onToggle={event => setDemoOpen(event.currentTarget.open)}>
