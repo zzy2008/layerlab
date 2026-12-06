@@ -1,13 +1,14 @@
-import { StrictMode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { StrictMode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
-import { lessons } from './data/lessons.js';
+import { filamentScarfLesson, lessons } from './data/lessons.js';
 import { domainFor, domains, groups, groupsFor } from './data/groups.js';
-import { entries, entryHref, entryKind, groupFor, lessonsFor, matchReason, searchLessons } from './data/search.js';
+import { entries, entryHref, entryKind, groupFor, indexSections, matchReason } from './data/search.js';
 import { Reference } from './components/Reference.jsx';
-import { glossary } from './data/glossary.js';
+import { DetailHeader } from './components/DetailHeader.jsx';
+import { ReadingNav } from './components/ReadingNav.jsx';
 import { Icon, Brand } from './components/Icon.jsx';
 import { Viewer } from './components/Viewer.jsx';
-import { Directory } from './components/Directory.jsx';
+import { Directory, directoryEntriesFor } from './components/Directory.jsx';
 import { Search } from './components/Search.jsx';
 import { SliceComparison } from './components/SliceComparison.jsx';
 import { FolioLink } from '@/components/folio';
@@ -18,25 +19,51 @@ import './styles.css';
 
 function subscribe(notify) {
   window.addEventListener('hashchange', notify);
-  return () => window.removeEventListener('hashchange', notify);
+  window.addEventListener('popstate', notify);
+  window.addEventListener('layerlab:navigate', notify);
+  return () => {
+    window.removeEventListener('hashchange', notify);
+    window.removeEventListener('popstate', notify);
+    window.removeEventListener('layerlab:navigate', notify);
+  };
 }
 const getHash = () => location.hash;
+const entryByHref = new Map(entries.map(entry => [entryHref(entry), entry]));
+entryByHref.set('#reference/' + filamentScarfLesson.id, filamentScarfLesson);
+
+function followHere(event) {
+  if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
+  event.preventDefault();
+  return true;
+}
+
+function pushDetail(href, reading) {
+  if (href === getHash()) return;
+  history.pushState({ reading }, '', href);
+  window.dispatchEvent(new Event('layerlab:navigate'));
+}
+
 function decoded(text) {
   try { return decodeURIComponent(text); } catch { return text; }
 }
 function Navigation({home, activeDomain, index, openGuide}) {
   return <nav className="navigation" aria-label="主导航">
-    <a aria-current={home ? 'page':undefined} href="#home"><Icon name="layers"/>设置总览</a>
+    <a aria-current={home ? 'page':undefined} href="#home"><Icon name="overview"/>设置总览</a>
     {domains.map(domain => <a key={domain.id} aria-label={domain.name} aria-current={activeDomain === domain.id ? 'location' : undefined} href={'#'+domain.id}>
       <Icon name={domain.icon}/>{domain.shortName}</a>)}
     <a aria-current={index && !activeDomain ? 'page':undefined} href="#index"><Icon name="index"/>参数索引</a>
     <button onClick={openGuide}><Icon name="book"/>使用指南</button>
   </nav>;
 }
-function Home() {
-  const [query,setQuery] = useState('');
-  const [demoOpen,setDemoOpen] = useState(false);
+function Home({ restored, onOpenEntry }) {
+  const [query,setQuery] = useState(restored?.query ?? '');
+  const [demoOpen,setDemoOpen] = useState(restored?.demoOpen ?? false);
+  const [expanded,setExpanded] = useState(restored?.expanded ?? []);
   const layer = lessons.find(lesson => lesson.id === 'layer');
+  const layerGroup = groupFor(layer.group);
+  function openEntry(event, entry, scope, suggestions = false) {
+    onOpenEntry(event, entry, scope, { query, expanded, demoOpen, suggestions });
+  }
   return <>
     <section className="home-hero" aria-labelledby="home-title">
       <div className="hero-copy">
@@ -45,32 +72,34 @@ function Home() {
         <p className="hero-lede">按 Studio 里的位置查温度、层高和支撑。</p>
       </div>
       <div className="hero-search">
-        <Search value={query} onChange={setQuery} suggestions placeholder="搜索参数，例如「层高」"/>
+        <Search value={query} onChange={setQuery} suggestions initialActive={restored?.suggestions}
+          onOpenSuggestion={(event, entry, items) => openEntry(event, entry, {
+            items, scopeLabel: '搜索建议 · ' + query.trim(), returnLabel: '返回搜索建议',
+          }, true)} placeholder="搜索参数，例如「层高」"/>
         <FolioLink className="home-index" href="#index">全部 {entries.length} 项参数</FolioLink>
       </div>
     </section>
-    <Directory>
-      <details className="home-demo" onToggle={event => setDemoOpen(event.currentTarget.open)}>
+    <Directory expanded={expanded} onOpenEntry={openEntry}
+      onExpand={(id, open) => setExpanded(current => open ? [...current, id] : current.filter(item => item !== id))}>
+      <details className="home-demo" open={demoOpen} onToggle={event => setDemoOpen(event.currentTarget.open)}>
         <summary><Icon name="cube"/>层高交互演示<Icon name="next"/></summary>
         {demoOpen && <Viewer lesson={layer}/>}
-        <FolioLink href={entryHref(layer)}>查看层高参数与真实切片对照</FolioLink>
+        <FolioLink href={entryHref(layer)} data-reading-focus="home-demo"
+          onClick={event => openEntry(event, layer, {
+            items: directoryEntriesFor(layerGroup.id),
+            scopeLabel: layerGroup.name, returnLabel: '返回首页目录',
+          })}>查看层高参数与真实切片对照</FolioLink>
       </details>
     </Directory>
   </>;
 }
-function Index({group, domain, query}) {
-  const [term,setTerm] = useState(query);
-  const results = searchLessons(term, group?.id, domain?.id);
+function Index({group, domain, query, restored, onOpenEntry}) {
+  const [term,setTerm] = useState(restored?.query ?? query);
   const title = group?.name || domain?.name || '参数索引';
   const visibleGroups = group ? [group] : domain ? groupsFor(domain.id) : groups;
   const scope = group || domain;
-  const sections = new Map();
-  for (const entry of results) {
-    const key = group ? entry.path[2] || group.name : entry.group;
-    if (!sections.has(key)) sections.set(key, []);
-    sections.get(key).push(entry);
-  }
-  const sectionKeys = group ? [...sections.keys()] : visibleGroups.map(g => g.id);
+  const sections = indexSections(term, group, domain);
+  const results = sections.flatMap(([, items]) => items);
   return <section className="page">
     <div className="crumb"><a href="#home">设置总览</a> / {group && <><a href={'#'+domain.id}>{domain.name}</a> / </>}{title}</div>
     <h1>{title}</h1>
@@ -81,15 +110,18 @@ function Index({group, domain, query}) {
         : domains.map(d => <a key={d.id} href={'#'+d.id}>{d.name}</a>)}
     </nav>}
     <p className="result-count" role="status">{term.trim() ? '找到' : '收录'} {results.length} 项参数</p>
-    <div className="results">{sectionKeys.map(key => {
-      const found = sections.get(key);
-      if (!found) return null;
+    <div className="results">{sections.map(([key, found]) => {
       const heading = group ? key : groupFor(key).parent;
       return <section key={key}><h2>{domain && !group
         ? <a className="group-title" href={'#group/'+key}>{heading}<Icon name="next"/></a>
         : heading}</h2>{found.map(entry => {
         const reason = matchReason(term,entry.id);
-        return <a className="result" key={entry.id} href={entryHref(entry)}>
+        return <a className="result" key={entry.id} href={entryHref(entry)} data-reading-focus={entry.id}
+          onClick={event => onOpenEntry(event, entry, {
+            items: results,
+            scopeLabel: term.trim() ? title + ' · ' + term.trim() : title,
+            returnLabel: '返回' + title,
+          }, { query: term })}>
           <div><strong>{entry.name}</strong><code>{entry.keys[0]}</code>{reason && <p className="reason">{reason}</p>}</div>
           <small className="entry-kind">{entryKind(entry)}</small><Icon name="next"/>
         </a>;
@@ -98,12 +130,10 @@ function Index({group, domain, query}) {
     {!results.length && <div className="empty">当前范围内没有匹配项。{scope && <a className="text-link" href={'#index/'+encodeURIComponent(term.trim())}>在全部参数中搜索</a>}</div>}
   </section>;
 }
-function Lesson({lesson}) {
-  const group = groupFor(lesson.group);
-  const related = lessonsFor(lesson.group).filter(l => l!==lesson);
-  return <article className="page lesson"><div className="crumb"><a href="#home">设置总览</a> / <a href={'#'+group.domain}>{domainFor(group.domain).name}</a> / <a href={'#group/'+group.id}>{group.name}</a> / {lesson.name}</div>
-    <div className="lesson-heading"><p className="technical">{lesson.english}</p><h1>{lesson.name}</h1>
-      <p className="path">{lesson.path.join(' › ')}</p></div>
+function Lesson({lesson, reading}) {
+  const related = lesson.related && entries.find(entry => entry.id === lesson.related);
+  return <article className="page detail lesson">
+    <DetailHeader entry={lesson} reading={reading}/>
     <div className="lesson-grid"><div className="lesson-intro"><h2>这个设置管什么</h2><p>{lesson.meaning}</p></div>
       <Viewer lesson={lesson}/>
       <div className="lesson-text"><section><h2>什么时候值得调</h2><p>{lesson.when}</p></section>
@@ -112,7 +142,9 @@ function Lesson({lesson}) {
       </div>
     </div>
     <SliceComparison id={lesson.id}/>
-    <section className="related"><h2>继续查阅</h2><div className="chips">{related.map(l=><a key={l.id} href={'#lesson/'+l.id}>{l.name}</a>)}<a href="#index">全部参数</a></div></section>
+    {related && <div className="chips"><a href={entryHref(related)}
+      onClick={event => reading.onNavigate(event, related)}>关联演示 · {related.name}</a></div>}
+    <ReadingNav {...reading}/>
   </article>;
 }
 function Guide({element}) {
@@ -130,10 +162,11 @@ function Guide({element}) {
 function App() {
   const hash=useSyncExternalStore(subscribe,getHash);
   const [view,raw='']=hash.slice(1).split('/');
-  const lesson=view==='lesson'&&lessons.find(l=>l.id===raw);
+  const detail=entryByHref.get('#'+view+'/'+raw);
+  const lesson=detail?.choices ? detail : undefined;
   const group=view==='group' ? groupFor(raw) : undefined;
   const domain=domainFor(group?.domain || view);
-  const reference=view==='reference'&&glossary.find(entry=>entry.id===raw);
+  const reference=detail?.condition ? detail : undefined;
   const index=view==='index'||Boolean(domain);
   const activeDomain=domain?.id || groupFor((lesson || reference)?.group)?.domain;
   const components=view==='components';
@@ -142,11 +175,68 @@ function App() {
   const main=useRef(null);
   const pendingSearch=useRef(false);
   const previous=useRef(hash);
-  useEffect(()=>{
+  const restored = history.state?.list;
+  const reading = detail ? readingNavigation(detail) : undefined;
+
+  function openEntry(event, entry, { items, scopeLabel, returnLabel }, list) {
+    if (!followHere(event)) return;
+    // Update the existing list entry so Back and Forward share the same snapshot.
+    history.replaceState({ list: {
+      ...list, focus: event.currentTarget.dataset.readingFocus, scroll: window.scrollY,
+    } }, '');
+    pushDetail(entryHref(entry), {
+      order: items.map(entryHref), scopeLabel, returnLabel,
+      returnHref: hash || '#home', depth: 1,
+    });
+  }
+
+  function readingNavigation(entry) {
+    const href = entryHref(entry);
+    const saved = history.state?.reading;
+    const group = groupFor(entry.group);
+    const context = saved?.order.includes(href) ? saved : {
+      order: indexSections('', group).flatMap(([, items]) => items.map(entryHref)),
+      scopeLabel: group.name,
+      returnLabel: '返回' + group.name,
+      returnHref: '#group/' + group.id,
+      depth: 0,
+    };
+    const { order, depth, scopeLabel, returnHref, returnLabel } = context;
+    const index = order.indexOf(href);
+    return {
+      previous: entryByHref.get(order[index - 1]),
+      next: entryByHref.get(order[index + 1]),
+      position: index + 1,
+      total: order.length,
+      scopeLabel, returnHref, returnLabel,
+      onNavigate(event, target) {
+        const targetHref = entryHref(target);
+        if (order.includes(targetHref) && followHere(event)) {
+          pushDetail(targetHref, { ...context, depth: depth ? depth + 1 : 0 });
+        }
+      },
+      onReturn(event) {
+        // A direct link has no originating list in history. Let its group link navigate normally.
+        if (depth && followHere(event)) history.go(-depth);
+      },
+    };
+  }
+
+  useEffect(() => {
+    const restoration = history.scrollRestoration;
+    history.scrollRestoration = 'manual';
+    return () => { history.scrollRestoration = restoration; };
+  }, []);
+
+  useLayoutEffect(()=>{
     document.title=(lesson?.name || reference?.name || group?.name || domain?.name || (index?'参数索引':components?'组件样册':'Bambu Studio 设置手册'))+' · LayerLab';
     const changed = previous.current !== hash;
     previous.current = hash;
-    if (home && domains.some(domain => hash === '#home-' + domain.id)) {
+    if ((home || index) && restored) {
+      const link = main.current.querySelector('[data-reading-focus="' + CSS.escape(restored.focus) + '"]');
+      (link ?? main.current).focus({ preventScroll: true });
+      window.scrollTo({ top: restored.scroll, behavior: 'instant' });
+    } else if (home && domains.some(domain => hash === '#home-' + domain.id)) {
       const column = document.getElementById(hash.slice(1));
       column.focus({preventScroll:true});
       column.scrollIntoView();
@@ -175,7 +265,7 @@ function App() {
   return <><a className="skip" href="#content" onClick={e=>{e.preventDefault();main.current.focus()}}>跳到内容</a>
     <header><div className="header-inner"><Brand/>
       <Navigation index={index} home={home} activeDomain={activeDomain} openGuide={()=>guide.current.showModal()}/><ThemeSwitch/></div></header>
-    <main ref={main} id="content" tabIndex={-1}>{home ? <Home/> : components ? <Components/> : lesson ? <Lesson key={lesson.id} lesson={lesson}/> : reference ? <Reference entry={reference}/> : <Index key={hash} group={group} domain={domain} query={index&&view==='index'?decoded(raw):''}/>}</main>
+    <main ref={main} id="content" tabIndex={-1}>{home ? <Home restored={restored} onOpenEntry={openEntry}/> : components ? <Components/> : lesson ? <Lesson key={lesson.id} lesson={lesson} reading={reading}/> : reference ? <Reference entry={reference} reading={reading}/> : <Index key={hash} group={group} domain={domain} query={index&&view==='index'?decoded(raw):''} restored={restored} onOpenEntry={openEntry}/>}</main>
     <footer><Brand/><span>Bambu Studio 设置手册 · 界面参考 2.9.2</span><FolioLink href="#components">组件样册</FolioLink></footer>
     <Guide element={guide}/>
   </>;

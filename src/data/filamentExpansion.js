@@ -76,16 +76,6 @@ export const filamentExpansion = [
     related: 'bed',
   },
   {
-    id: 'filamentScarfType', group: 'filament', name: '斜拼接缝类型', english: 'Scarf seam type',
-    keys: ['filament_scarf_seam_type'], aliases: ['轮廓和孔', '材料斜缝', '淡化接缝'],
-    path: ['耗材丝设置', '耗材丝', '材料斜拼接缝参数', '斜拼接缝类型'],
-    meaning: '让一圈墙的起点和终点在一小段斜坡上交接。可选择“无”“轮廓”或“轮廓和孔”，决定这种交接用在哪些边界上。',
-    condition: '工艺中的耗材斜拼接缝覆盖应关闭。智能斜拼接缝的角度等条件也会决定某个具体位置是否采用斜接。',
-    tradeoff: '圆柱表面的一颗接点可能变得不明显，但交接区域会沿墙延长。孔内也使用时，孔壁的表面与配合表现都值得复查。',
-    experiment: '用带圆孔的圆盘，固定接缝位置和其他斜缝条件，只比较“轮廓”和“轮廓和孔”。放大同一层的孔壁，观察开始与收尾的路径。',
-    related: 'seam',
-  },
-  {
     id: 'fanRampLayer', group: 'cooling', name: '线性提速至', english: 'Linear ramp up to',
     keys: ['full_fan_speed_layer'], aliases: ['风扇渐变', '逐层提速', '过渡层'],
     path: [...partFan, '线性提速至'],

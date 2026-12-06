@@ -159,6 +159,122 @@ function seam(r, choice) {
     r.ctx.fillStyle = visible ? '#ffc675' : 'rgba(255,211,145,.30)'; r.ctx.fill();
   }
 }
+
+const scarfOuter = { radius: 1.51, seamAngle: 1.42 };
+const scarfHole = { radius: .88, seamAngle: -1.83 };
+const scarfArc = .46;
+
+function scarfRing(r, choice, walk) {
+  const { ctx, project, sy, cy } = r;
+  const layers = 7, step = .085, top = layers * step;
+  r.shadow(1.96, 1.86);
+
+  function wall({ radius, seamAngle }, hole, scarf) {
+    const viewAngle = Math.atan2(cy, sy) + (hole ? Math.PI : 0);
+    const point = (angle, y) => project(radius * Math.cos(angle), y, radius * Math.sin(angle));
+    const visibleArc = y => Array.from({ length: 65 }, (_, i) =>
+      point(viewAngle - Math.PI / 2 + Math.PI * i / 64, y));
+    const side = ctx.createLinearGradient(...point(viewAngle + Math.PI / 2, 0), ...point(viewAngle - Math.PI / 2, 0));
+    side.addColorStop(0, hole ? '#153e35' : '#3b977c');
+    side.addColorStop(.5, hole ? '#24634f' : '#288367');
+    side.addColorStop(1, hole ? '#317e65' : '#16513f');
+    r.fill([...visibleArc(top), ...visibleArc(0).reverse()], side);
+    for (let layer = 1; layer <= layers; layer++) {
+      const y = layer * step;
+      r.stroke(visibleArc(y), 'rgba(9, 47, 38, .65)', 1);
+    }
+
+    // Contact lines are enlarged to read at the scale of the whole ring.
+    for (let layer = 0; layer < layers; layer++) {
+      const count = scarf ? 18 : 1;
+      ctx.beginPath();
+      let previousVisible = false;
+      for (let i = 0; i <= count; i++) {
+        const progress = i / count;
+        const angle = seamAngle + (scarf ? (progress - .5) * scarfArc * (hole ? -1 : 1) : 0);
+        const seamVisible = Math.cos(angle - viewAngle) >= 0;
+        const xy = point(angle, (layer + progress) * step);
+        if (seamVisible) {
+          if (previousVisible) ctx.lineTo(...xy);
+          else ctx.moveTo(...xy);
+        }
+        previousVisible = seamVisible;
+      }
+      ctx.lineWidth = scarf ? 1.8 : 2.5;
+      ctx.strokeStyle = scarf ? '#f6c985' : '#f4e8d3';
+      ctx.stroke();
+    }
+  }
+
+  wall(scarfHole, true, choice === 2);
+  wall(scarfOuter, false, choice > 0);
+  const outer = r.flat(circle(scarfOuter.radius), top);
+  const inner = r.flat(circle(scarfHole.radius), top);
+  ctx.beginPath();
+  for (const edge of [outer, inner]) {
+    ctx.moveTo(...edge[0]);
+    for (const xy of edge.slice(1)) ctx.lineTo(...xy);
+    ctx.closePath();
+  }
+  ctx.fillStyle = '#66c6a5';
+  ctx.fill('evenodd');
+  r.stroke(outer, '#91dec0', 1, true);
+  r.stroke(inner, '#a1e8ca', 1, true);
+  for (const inset of [1.04, 1.21, 1.36]) r.loop(circle(inset), top, '#54aa90', .75);
+
+  if (walk !== null) {
+    const ramp = choice > 0 ? scarfArc : 0;
+    const start = scarfOuter.seamAngle - ramp / 2;
+    const checkpoints = choice > 0 ? [0, ramp, TAU, TAU + ramp] : [0, .22, TAU - .22, TAU];
+    const segment = Math.min(Math.floor(walk), 2);
+    const travel = checkpoints[segment] + (checkpoints[segment + 1] - checkpoints[segment]) * (walk - segment);
+    // Keep the nozzle on the uppermost layer and offset its highlighted path from the rim markers.
+    const nozzle = (distance, height = top) =>
+      project(1.43 * Math.cos(start + distance), height, 1.43 * Math.sin(start + distance));
+    function trace(from, to, color) {
+      if (to <= from) return;
+      const count = Math.max(1, Math.ceil((to - from) * 24));
+      r.stroke(Array.from({ length: count + 1 }, (_, i) => nozzle(from + (to - from) * i / count)), color, 3);
+    }
+    trace(0, Math.min(travel, checkpoints[2]), '#c1ffe5');
+    trace(checkpoints[2], travel, '#f6c985');
+    if (walk < 3) {
+      const point = nozzle(travel);
+      const [x, y] = point;
+      r.fill([[x, y], [x - 5, y - 8], [x - 5, y - 18], [x + 5, y - 18], [x + 5, y - 8]], '#28211c');
+      ctx.strokeStyle = '#f6e6cd'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x, y, 2.1, 0, TAU);
+      ctx.fillStyle = walk >= 2 ? '#f6c985' : '#c1ffe5';
+      ctx.fill();
+    }
+  }
+
+  // Numbered rim markers stay attached when the ring is rotated.
+  const markers = [scarfOuter, scarfHole].map(({ radius, seamAngle }, i) => ({
+    label: String(i + 1),
+    xy: project(radius * Math.cos(seamAngle), top, radius * Math.sin(seamAngle)),
+  }));
+  const overlap = Math.hypot(markers[0].xy[0] - markers[1].xy[0], markers[0].xy[1] - markers[1].xy[1]) < 24;
+  for (const [i, { label, xy }] of markers.entries()) {
+    const [x, y] = xy;
+    const labelY = y + (overlap ? (i ? -23 : 14) : -6);
+    r.stroke([[x, y], [x, labelY]], '#fbebcc', 1.15);
+    ctx.beginPath();
+    ctx.arc(x, labelY, 10, 0, TAU);
+    ctx.fillStyle = '#28211c';
+    ctx.fill();
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = '#fbebcc';
+    ctx.stroke();
+    ctx.fillStyle = '#fbebcc';
+    ctx.font = '600 11px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x, labelY);
+  }
+}
+
 const fillShape = pill(2.39, 1.8, .18);
 function lattice(r, shape, height, spacing, pattern, color = '#4ac5a9', weight = 2) {
   const { ctx, project } = r;
@@ -314,6 +430,7 @@ export function createLab(canvas, key = 'layer', index = 1) {
   let pitch = startPitch, yaw = startYaw, zoom = 1;
   let width = 0, height = 0, dpr = 1, visible = true, dead = false, active = null;
   let time = 0, entered = 0, frame = 0, previous = 0, transition = null;
+  let scarfProgress = null;
   const events = new AbortController(), opt = { signal: events.signal };
   const clampIndex = i => clamp(Math.round(Number(i) || 0), 0, key === 'support' ? 1 : 2);
   index = clampIndex(index);
@@ -334,10 +451,11 @@ export function createLab(canvas, key = 'layer', index = 1) {
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     const scale = Math.min(width / 3.79, height / 2.73) * zoom;
     const centerY = { layer: .61, seam: .67, walls: .25, top: .63, density: .25, pattern: .25,
-      firstSpeed: .22, outerSpeed: .45, nozzle: .82, bed: .09, support: .62, brim: .58 }[key] ?? .61;
+      firstSpeed: .22, outerSpeed: .45, nozzle: .82, bed: .09, support: .62, brim: .58, filamentScarfType: .12 }[key] ?? .61;
     const r = createRenderer(ctx, scale, angle, pitch, width / 2, height / 2 + centerY * Math.cos(pitch) * scale);
     switch (key) {
       case 'seam': seam(r, index); break;
+      case 'filamentScarfType': scarfRing(r, index, scarfProgress); break;
       case 'walls': case 'density': case 'pattern': shell(r, index, key); break;
       case 'top': roofs(r, index); break;
       case 'fan': coolingFan(r, index, time); break;
@@ -358,7 +476,7 @@ export function createLab(canvas, key = 'layer', index = 1) {
   }
   function change(nextKey, nextIndex) {
     if (dead) return;
-    if (!reduced.matches && width && height) {
+    if (!reduced.matches && key !== 'filamentScarfType' && width && height) {
       const snapshot = document.createElement('canvas');
       snapshot.width = canvas.width; snapshot.height = canvas.height;
       snapshot.getContext('2d').drawImage(canvas, 0, 0);
@@ -415,6 +533,7 @@ export function createLab(canvas, key = 'layer', index = 1) {
   return {
     setIndex(i) { change(key, i); },
     setKey(nextKey, i = 1) { change(nextKey, i); },
+    setScarfProgress(progress) { scarfProgress = progress; schedule(); },
     reset, changeZoom,
     destroy() {
       dead = true; cancelAnimationFrame(frame); frame = 0; transition = null;

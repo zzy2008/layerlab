@@ -2,6 +2,21 @@
 // Temperature and speed examples are comparisons, not printer presets.
 import { additionalLessons } from './additional.js';
 
+export const filamentScarfLesson = {
+  id: 'filamentScarfType', group: 'filament', name: '斜拼接缝类型', english: 'Scarf seam type',
+  keys: ['filament_scarf_seam_type'], aliases: ['轮廓和孔', '材料斜缝', '淡化接缝', '斜接缝', '斜拼接缝', 'scarf joint'],
+  path: ['耗材丝设置', '耗材丝', '材料斜拼接缝参数', '斜拼接缝类型'],
+  meaning: '普通接缝在一圈墙的起笔附近收尾，接点集中在很短的范围。斜拼接缝让喷嘴低位起笔，沿墙逐渐抬到本层高度，绕完一圈后在同一段斜坡上搭接收尾。交接分散在一段路径上，接缝可能更淡，仍可能看得见。',
+  when: '圆柱等平滑外墙上接点明显时，先试「轮廓」。要观察穿孔内侧的孔壁，再试「轮廓和孔」。「应用斜拼于内墙」另管内部墙线。工艺 › 质量 › 接缝中的「覆盖材料的斜拼接缝参数」打开时，以工艺设置为准。「智能应用斜拼接缝」会按接缝处角度等条件筛选，锐角和悬垂处可能仍走普通接缝。首层通常使用普通接缝。',
+  experiment: '用单一耗材切一个带竖直通孔的圆环。关闭工艺覆盖，固定为「对齐」接缝位置，暂时关闭智能应用，保持斜拼接缝长度大于零。逐档重切，在预览打开「缝」，选中同一中间层，再拖动走线进度，分别放大外轮廓和孔壁观察起笔与收尾。缝标记可定位接缝。孔径及配合请以试打为准。',
+  related: 'seam',
+  choices: [
+    { label: '无', note: '外轮廓和孔壁都用普通接缝。观察起笔与收尾在短处交接。' },
+    { label: '轮廓', note: '外轮廓有斜坡搭接，孔壁仍用普通接缝。' },
+    { label: '轮廓和孔', note: '外轮廓和孔壁都有斜坡搭接。由俯视方向比较两处交接。' },
+  ],
+};
+
 export const lessons = [
   {
     id: 'layer', group: 'quality', name: '层高', english: 'Layer height',
@@ -23,6 +38,7 @@ export const lessons = [
     meaning: '喷嘴沿外轮廓走完一圈时，起笔和收笔会碰头。这些接点偶尔会留下一颗小点；接缝位置决定它们在各层怎样排列。',
     when: '模型正面有一列明显的点时，可以换个位置隐藏。对齐便于把接缝藏进角落，随机会把小点散开，背面模式则要配合模型在打印板上的摆向。',
     experiment: '在同一位置放一个圆柱，保持朝向与斜拼接缝设置不变。每换一档就重新切片，在预览中显示接缝，沿高度转一圈比较标记分布。',
+    related: filamentScarfLesson.id,
     choices: [
       { label: '对齐', note: '从侧面寻找上下较为对齐的一列接点；有棱角的模型更容易把它藏起来。' },
       { label: '背面', note: '看打印板后方一侧的接点，再核对这一侧是否正好是作品的背面。' },
@@ -159,4 +175,5 @@ export const lessons = [
     ],
   },
   ...additionalLessons,
+  filamentScarfLesson,
 ];

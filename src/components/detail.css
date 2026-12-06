@@ -1,0 +1,75 @@
+.page.detail {
+  padding-block-start: clamp(.35rem, 2vw, 1.5rem);
+}
+
+.detail-return {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  min-block-size: 44px;
+  color: var(--folio-accent);
+  font-size: .875rem;
+}
+
+.detail-return .icon {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+
+.detail-return:hover {
+  text-decoration: underline;
+  text-underline-offset: .25em;
+}
+
+.detail-heading {
+  padding-block: .45rem clamp(.75rem, 2vw, 1.25rem);
+}
+
+.detail .detail-heading h1 {
+  margin-block: 0 .35rem;
+  font-size: clamp(2rem, 1.4rem + 2.85vw, 3.85rem);
+  line-height: 1.16;
+  overflow-wrap: anywhere;
+}
+
+.detail-english,
+.detail-path {
+  color: var(--folio-muted);
+  overflow-wrap: anywhere;
+}
+
+.detail-english {
+  font: .825rem/1.5 var(--mono);
+}
+
+.detail-path {
+  margin-block-start: .5rem;
+  font-size: .875rem;
+  line-height: 1.55;
+}
+
+.detail-path span {
+  margin-inline-end: .4rem;
+  color: var(--folio-ink);
+  font-weight: 650;
+}
+
+.detail .lesson-grid,
+.detail .reference-copy {
+  margin-block-start: clamp(.95rem, 2.3vw, 1.5rem);
+}
+
+.detail .lesson-intro,
+.detail .reference-copy {
+  border-block-start: 0;
+  padding-block-start: 0;
+}
+
+.detail .lesson-grid .lesson-intro > p,
+.detail .reference-copy > p:not(.version) {
+  color: var(--folio-ink);
+}
+
+.detail :is(.lesson-intro, .lesson-text, .reference-copy) p {
+  max-inline-size: 42rem;
+}

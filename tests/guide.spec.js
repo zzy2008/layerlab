@@ -157,6 +157,32 @@ test('目录、搜索、深链接和指南', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('热床温度');
 });
 
+test('键盘浏览搜索建议，关闭或阅读返回后保留焦点', async ({ page }) => {
+  await page.goto('/');
+  const search = page.getByRole('searchbox');
+  const suggestions = page.locator('.suggestions a');
+  await search.fill('温度');
+  await search.press('ArrowDown');
+  await expect(suggestions.nth(0)).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(suggestions.nth(1)).toBeFocused();
+  await page.keyboard.press('ArrowUp');
+  await expect(suggestions.nth(0)).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(search).toBeFocused();
+  await expect(suggestions).toHaveCount(0);
+  await expect(search).toHaveValue('温度');
+  await search.fill('床温');
+  const suggestion = suggestions.first();
+  const target = await suggestion.getAttribute('href');
+  await search.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(url => url.hash === target);
+  await page.goBack();
+  await expect(search).toHaveValue('床温');
+  await expect(suggestion).toBeFocused();
+});
+
 test('每项参数的所有档位都有独立画面和观察提示', async ({ page }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -331,7 +357,7 @@ test('离线切片图片、真实数据与单手缩放', async ({ page,context }
 });
 
 
-test('两个面板完整收录各自的参数，搜索与面包屑保留归属', async ({ page }) => {
+test('两个面板完整收录各自的参数，搜索与详情保留归属', async ({ page }) => {
   const ids = entries.map(entry => entry.id);
   expect(new Set(ids).size).toBe(ids.length);
   for (const domain of domains) {
@@ -351,12 +377,15 @@ test('两个面板完整收录各自的参数，搜索与面包屑保留归属',
   await expect(page.locator('.result')).toHaveCount(0);
   await page.getByRole('link', { name: '在全部参数中搜索' }).click();
   await page.locator('.result').click();
-  await expect(page.locator('.crumb a[href="#process"]')).toHaveText('工艺设置');
+  await expect(page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '工艺设置', exact: true }))
+    .toHaveAttribute('aria-current', 'location');
   await page.goto('/#group/retraction');
   await page.locator('.result[href="#reference/retractLength"]').click();
-  await expect(page.locator('.crumb a[href="#materials"]')).toHaveText('耗材设置');
+  await expect(page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '耗材设置', exact: true }))
+    .toHaveAttribute('aria-current', 'location');
   await page.reload();
-  await expect(page.locator('.crumb a[href="#group/retraction"]')).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: '返回回抽与耗材覆盖', exact: true }).first())
+    .toHaveAttribute('href', '#group/retraction');
 });
 
 test('面板分组标题进入小节，新增条目可在对应面板查到', async ({ page }) => {

@@ -1,11 +1,15 @@
-import { lessons } from './lessons.js';
+import { filamentScarfLesson, lessons } from './lessons.js';
 import { glossary } from './glossary.js';
 import { groups } from './groups.js';
 
 const normalize = text => text.toLowerCase().replace(/[\s_·-]+/gu, '');
 export const groupFor = id => groups.find(group => group.id === id);
 export const lessonsFor = id => lessons.filter(lesson => lesson.group === id);
-export const entries = [...lessons, ...glossary];
+export const entries = [
+  ...lessons.filter(lesson => lesson !== filamentScarfLesson),
+  // Keep the promoted lesson in its existing directory and reading order.
+  ...glossary.flatMap(entry => entry.id === 'chamberTemp' ? [entry, filamentScarfLesson] : [entry]),
+];
 export const entryKind = entry => entry.tradeoff ? '参数详解' : entry.condition ? '简明释义' : '交互演示';
 export const entryHref = entry => '#' + (entry.condition ? 'reference/' : 'lesson/') + entry.id;
 
@@ -48,4 +52,17 @@ export function searchLessons(query, groupId, domainId) {
       ...entry.path, group.name].map(normalize);
     return words.every(word => terms.some(term => term.includes(word)));
   });
+}
+
+export function indexSections(query, group, domain) {
+  const results = searchLessons(query, group?.id, domain?.id);
+  const sections = new Map(group ? [] : groups
+    .filter(item => !domain || item.domain === domain.id)
+    .map(item => [item.id, []]));
+  for (const entry of results) {
+    const key = group ? entry.path[2] || group.name : entry.group;
+    if (!sections.has(key)) sections.set(key, []);
+    sections.get(key).push(entry);
+  }
+  return [...sections].filter(([, items]) => items.length);
 }

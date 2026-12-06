@@ -10,6 +10,8 @@
 
 每次只改变一个参数。切换档位保留当前视角和缩放，例如对比两圈和四圈墙时，截面里的骨架间距保持一致。速度通过相同时间内的运动轨迹示意，温度通过加热区域颜色示意。层高、墙层数和开启支撑另有真实切片对照，走线图来自 Bambu Studio 导出的 G-code。材料的拉丝、光泽和层间结合需做实物对照。复现步骤见 [真实 G-code 对照与复现步骤](slices.md)。
 
+斜拼接缝三档使用原理示意，选项名核对了 2.9.2.62 的英语定义与简体中文翻译。实际适用范围由工艺覆盖、墙线类型及智能条件共同决定。原链接 `#reference/filamentScarfType` 仍可打开演示，目录和搜索使用 `#lesson/filamentScarfType`。[官方选项定义](https://github.com/bambulab/BambuStudio/blob/v02.09.02.62/src/libslic3r/PrintConfig.cpp#L3284-L3295) · [走线路径选择](https://github.com/bambulab/BambuStudio/blob/v02.09.02.62/src/libslic3r/GCode.cpp#L6070-L6154)
+
 ## 源码入口
 
 | 路径 | 职责 |

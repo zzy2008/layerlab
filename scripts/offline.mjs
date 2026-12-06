@@ -21,8 +21,15 @@ for (const name of await readdir(assetDir)) {
   js = js.replaceAll(name, 'data:image/webp;base64,' + bytes.toString('base64'));
 }
 const css = await read(style[1]);
-const favicon = Buffer.from(await read('mark.svg')).toString('base64');
+const favicon = html.match(/<link\b[^>]*rel="icon"[^>]*>/)?.[0];
+const faviconSources = [...(favicon ?? '').matchAll(/data-(?:light|dark)="\.\/([^"]+)"/g)];
+if (faviconSources.length !== 2) throw new Error('Missing production favicon assets');
+let offlineFavicon = favicon;
+for (const [attribute, path] of faviconSources) {
+  const svg = Buffer.from(await read(path)).toString('base64');
+  offlineFavicon = offlineFavicon.replace('./' + path, 'data:image/svg+xml;base64,' + svg);
+}
 html = html.replace(script[0], () => '<script type="module">'+js+'</script>')
   .replace(style[0], () => '<style>'+css+'</style>')
-  .replace(/href="(?:\.\/|\/)mark\.svg"/, 'href="data:image/svg+xml;base64,'+favicon+'"');
+  .replace(favicon, offlineFavicon);
 await writeFile(resolve(root, 'offline.html'), html);

@@ -3,28 +3,69 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f8f5ee">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#f8f5ee" data-dark="#201e1b">
   <meta name="description" content="用可旋转的三维示意比较 Bambu Studio 常用切片参数，按中文原名、英文名或配置键查阅。">
+  <title>LayerLab · Bambu Studio 设置手册</title>
+  <link rel="icon" type="image/svg+xml" sizes="any"
+    data-light="%BASE_URL%mark-light.svg" data-dark="%BASE_URL%mark-dark.svg">
   <script>
     {
+      const storageKey = 'layerlab-theme';
+      const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)');
+      const { dataset } = document.documentElement;
+      const scheme = document.querySelector('meta[name="color-scheme"]');
+      const themeColor = document.querySelector('meta[name="theme-color"]');
+      const colors = { light: themeColor.content, dark: themeColor.dataset.dark };
+      const favicon = document.querySelector('link[rel="icon"]');
+      const subscribers = new Set();
+
+      function applyTheme() {
+        const preference = dataset.themePreference;
+        const theme = preference === 'system' ? (systemDark?.matches ? 'dark' : 'light') : preference;
+        const iconHref = favicon.dataset[theme];
+        dataset.theme = theme;
+        scheme.content = preference === 'system' ? 'light dark' : theme;
+        themeColor.content = colors[theme];
+        if (favicon.getAttribute('href') !== iconHref) favicon.href = iconHref;
+      }
+
+      function applyPreference(saved) {
+        dataset.themePreference = saved === 'light' || saved === 'dark' ? saved : 'system';
+        applyTheme();
+        for (const subscriber of subscribers) subscriber();
+      }
+
+      let storage;
       let saved;
       try {
-        saved = localStorage.getItem('layerlab-theme');
+        storage = window.localStorage;
+        saved = storage.getItem(storageKey);
       } catch { /* Use the system preference when storage is unavailable. */ }
-      const { dataset } = document.documentElement;
-      if (saved === 'light' || saved === 'dark') {
-        dataset.themePreference = saved;
-      }
-      const theme = dataset.themePreference ||
-        (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-      dataset.theme = theme;
-      if (theme === 'dark') {
-        document.querySelector('meta[name="theme-color"]').content = '#201e1b';
-      }
+      applyPreference(saved);
+      systemDark?.addEventListener('change', applyTheme);
+      window.addEventListener('storage', event => {
+        if (event.storageArea === storage && (event.key === null || event.key === storageKey)) {
+          applyPreference(event.newValue);
+        }
+      });
+
+      window.layerlabTheme = {
+        getPreference: () => dataset.themePreference,
+        subscribe(callback) {
+          subscribers.add(callback);
+          return () => subscribers.delete(callback);
+        },
+        setPreference(preference) {
+          applyPreference(preference);
+          try {
+            if (preference === 'system') storage?.removeItem(storageKey);
+            else storage?.setItem(storageKey, preference);
+          } catch { /* Keep the preference for this page when storage is unavailable. */ }
+        },
+      };
     }
   </script>
-  <title>LayerLab · Bambu Studio 设置手册</title>
-  <link rel="icon" href="./mark.svg" type="image/svg+xml">
 </head>
 <body>
   <div id="root"></div>

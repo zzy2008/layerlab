@@ -1,4 +1,5 @@
 const paths = {
+  overview: 'M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z',
   spool: 'M5 4h14v3H5z M7 7v10 M17 7v10 M5 17h14v3H5z M7 9l10 3 M7 12l10 3',
   sun: 'M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0 M12 1v3 M12 20v3 M1 12h3 M20 12h3 M4 4l2 2 M18 18l2 2 M4 20l2-2 M18 6l2-2',
   moon: 'M20.5 14a8.6 8.6 0 0 1-10.6-11A9.2 9.2 0 1 0 20.5 14z',
