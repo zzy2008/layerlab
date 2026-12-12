@@ -2,9 +2,9 @@
 
 ## 从一次实际查阅出发
 
-首页提供全站搜索，手机在搜索下方显示耗材和工艺快捷入口。耗材和工艺目录分别列出 3 个和 5 个分组，章索引可跳到对应目录。宽屏并排展示两份目录，窄屏上下排列。每组先显示四个常用参数，其余条目可就地展开。参数名打开演示或详解，分组名打开该组索引。
+首页提供全站搜索，标题区可进入耗材或工艺类别页。手机上的「耗材分组」和「工艺分组」会打开当前类别的子组直达链接，可点「关闭分组导航」收起。耗材和工艺目录分别列出 3 个和 5 个分组。每组先显示四个常用参数，其余条目可就地展开。参数名打开演示或详解，分组名打开该组索引。版式、主题与图形用法见 [视觉与交互设计](../DESIGN.md)。
 
-耗材设置（`#materials`）、工艺设置（`#process`）及分组页只搜索当前范围。首页搜索和参数索引（`#index`）覆盖全站。手机端使用底部导航，详情页从 760 像素起让模型和说明并排，便于与切片软件分屏使用。
+耗材设置（`#materials`）、工艺设置（`#process`）及分组页只搜索当前范围。首页搜索和参数索引（`#index`）覆盖全站。未输入查询时，列表按章节呈现作用摘要，章节快捷入口将焦点与滚动位置移到本页标题，手机上的「跳到章节」随选择收起。参数摘要默认从 `meaning` 取第一句，若第一句依赖图示或上下文，可在 `src/data/catalogSummaries.js` 写明简短作用。查询命中配置键时显示该键，详情页保留完整键名。手机端使用底部导航，详情页从 760 像素起让模型和说明并排，便于与切片软件分屏使用。
 
 演示页先说明设置控制什么，再给模型和典型值，最后讲调节时机和验证方法。详解页提供软件路径、生效条件、调节取舍和单因素实验。例如回抽长度详解（`#reference/retractLength`）归在耗材的「回抽与耗材覆盖」，默认线宽详解（`#reference/defaultWidth`）归在工艺的「打印质量」。在本地开发服务器、预览服务器和构建生成的 `dist/offline.html` 上都可以使用这些网址片段。
 
@@ -16,19 +16,23 @@
 
 | 路径 | 职责 |
 | --- | --- |
-| `src/main.jsx` | 应用外壳、Hash 路由、类别与分组索引、演示页和使用指南 |
-| `src/components/Search.jsx`、`Directory.jsx`、`Reference.jsx` | 搜索输入与建议、首页目录、参数详解页 |
+| `src/main.jsx` | 应用外壳、Hash 路由、演示页和使用指南 |
+| `src/components/Search.jsx`、`Directory.jsx`、`Index.jsx`、`Reference.jsx` | 搜索输入与建议、首页目录、类别和分组索引、参数详解页 |
 | `src/components/ui/` | 由 shadcn CLI 生成并随仓库管理的按钮、输入框和折叠基元 |
 | `src/components/folio/` | 手册的复用组件和明暗主题 |
+| `src/components/DomainMark.jsx`、`domain-mark.css` | 首页分类图形与响应焦点的局部动效 |
+| `src/components/manual-pages.css`、`detail.css` | 参数索引、演示和详解的页面布局 |
 | `src/components/Viewer.jsx` | 档位选择、键盘可用的操作和 Canvas 生命周期 |
+| `src/components/VolumeControls.jsx`、`src/data/volumeExample.js` | 最大体积速度演示的目标速度控件、档位对比和示例参数计算 |
 | `src/data/lessons.js` | 参数名、软件路径、搜索别名、说明、实验和各档观察提示 |
 | `src/data/additional.js` | 补充交互演示，由 `lessons.js` 汇入 |
 | `src/data/glossary.js`、`parameterDetails.js`、`filamentExpansion.js`、`processExpansion.js` | 参数详解及界面版本，由 `glossary.js` 汇总 |
 | `src/data/groups.js`、`search.js` | 类别与分组归属、条目标识与链接、范围检索和现象词的排查线索 |
+| `src/data/catalogSummaries.js` | 索引行的参数作用摘要 |
 | `src/data/slices.js`、`scripts/slices/` | 切片对照数据及 G-code 走线图生成工具 |
 | `src/components/ThemeSwitch.jsx`、`index.html` | 首屏主题、系统外观变化监听和手动切换 |
-| `src/rendering/lab.js`、`diagrams.js` | 模型投影、动画、输入与主题插图 |
-| `src/styles.css` | 移动端默认样式、宽屏断点和减少动态偏好 |
+| `src/rendering/lab.js` | 模型投影、动画和视角交互 |
+| `src/styles.css` | 页面外壳、首页布局和响应式导航 |
 | `scripts/offline.mjs` | 从同一次生产构建生成独立离线文件 |
 
 ## 复用打印手册组件
@@ -56,7 +60,7 @@ const items = [
 - `ParameterRow` 用于可点击的参数索引行，`FolioLink` 用于跳转到章节、分组或相关内容。
 - `StepSelector` 接收档位数组 `choices`、当前档位 `selectedIndex`、回调 `onSelect` 和描述控件用途的 `label`。父组件保存选中状态，回调接收从零起算的档位索引。
 
-调整主题时，分别检查浅色和深色下的链接、焦点与选中状态，并在窄屏检查搜索、目录入口和文字排版。折叠及档位的触控目标至少为 44 像素。开启系统的减少动态效果后，折叠内容随选择即时出现。
+调整主题时，分别检查浅色和深色下的链接、焦点与选中状态，并在窄屏检查搜索、目录入口和文字排版。折叠及档位的触控目标至少为 44 像素。开启系统的减少动态效果后，折叠内容随选择即时出现，首页分类图形保持静止。
 
 在线和单文件离线版都默认跟随系统。首屏通过内联脚本在 React 加载前应用当前主题，检测不到系统深色偏好时使用浅色。`layerlab-theme` 保存手动选择的 `light` 或 `dark`，恢复跟随系统时移除该值。存储受限时，手动选择在当前页面生效。
 

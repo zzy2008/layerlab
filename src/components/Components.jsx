@@ -4,6 +4,7 @@ import { Search } from './Search.jsx';
 import { lessons } from '../data/lessons.js';
 import { entries, entryHref } from '../data/search.js';
 import { directoryChapters } from './Directory.jsx';
+import './manual-pages.css';
 
 const layer = lessons.find(lesson => lesson.id === 'layer');
 const examples = ['layer', 'walls', 'density'].map(id => entries.find(entry => entry.id === id));

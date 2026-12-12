@@ -1,0 +1,36 @@
+const summaries = {
+  layer: '每层铺多厚，影响斜面的层纹和打印时间。',
+  seam: '每圈外墙的起笔和收笔在哪儿相接。',
+  walls: '侧壁铺几圈，影响外壳厚度和内部填充空间。',
+  top: '模型最上方铺几层实心材料，把内部填充盖住。',
+  density: '内部填充占多少空间，影响支撑、重量与用料。',
+  pattern: '内部骨架用什么走线图案，影响承托方式和打印时间。',
+  firstSpeed: '喷嘴贴着板面铺首层轮廓时的目标速度。',
+  outerSpeed: '喷嘴走最外侧一圈时的目标速度，影响可见表面。',
+  nozzle: '设定首层和后续各层的喷嘴温度，让耗材熔化并顺畅挤出。',
+  bed: '按打印板类型设定首层与后续层的板面温度。',
+  support: '给悬空的部分生成可拆除的临时支架。',
+  brim: '模型底边的可拆薄边向外铺得多宽，影响贴板面积。',
+  fan: '给部件风扇设置普通冷却阶段的最高风速。',
+  volume: '限制喷嘴每秒能挤出多少材料，约束实际打印速度。',
+  gap: '支撑顶端和模型底面之间留多高的缝。',
+  filamentScarfType: '用一段斜坡搭接淡化接缝，可应用于外轮廓或孔壁。',
+  coolingFloor: '开启短层冷却减速后，给打印速度设下限。',
+  flowRatio: '按比例增加或减少每段走线计划挤出的材料量。',
+  retractLength: '喷嘴空移前，挤出机把耗材往回拉多远。',
+  outerWidth: '模型最外侧一圈打印线铺多宽。',
+  bridgeSpeed: '喷嘴在两端支点之间跨空铺线时的目标速度。',
+  brimType: '决定薄边铺在模型外侧、孔内还是两侧。',
+  skirtLoops: '正式打印模型前，在模型外侧铺几圈独立的试挤线。',
+  nozzleHardness: '记录耗材要求的最低喷嘴硬度，帮助核对喷嘴是否耐磨。',
+  layerCoolingSlowdown: '让打印时间太短的层减速，给新挤出的材料更多冷却时间。',
+  overhangCoolingThreshold: '根据线条悬空的宽度比例，决定何时启用悬垂冷却。',
+  ironType: '选择哪些顶面需要让喷嘴少量出丝并再扫一遍。',
+  ironFlow: '设定熨烫顶面时喷嘴补进的材料量。',
+  travelRate: '喷嘴在两段走线之间不出丝时的移动速度。',
+  overhangSlowdown: '让悬空的外墙走线减速，给材料更多定形时间。',
+};
+
+export function entrySummary(entry) {
+  return summaries[entry.id] || entry.meaning.split(/(?<=。)/u, 1)[0];
+}

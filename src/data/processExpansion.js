@@ -28,7 +28,7 @@ export const processExpansion = [
     condition: '适用于外尺寸稳定地偏大或偏小的情形。内孔有独立的内轮廓补偿，若只有最底层变宽，应先检查底边。',
     tradeoff: '矩形左右两边都会移动。例如每侧向内收 0.05 mm，理想总宽约减少 0.10 mm；局部窄凸起也会随轮廓收缩。',
     experiment: '打印带两个不同外宽的台阶块，用卡尺量中段。仅改外轮廓补偿再打印一次，两个宽度都在相同高度复测。',
-    related: 'walls',
+    related: 'holeCompensation',
   },
   {
     id: 'ironType', group: 'quality', name: '熨烫类型', english: 'Ironing Type',
@@ -38,7 +38,7 @@ export const processExpansion = [
     condition: '模型要有符合所选类型的面。例如有高低台阶的盖子，选择所有顶面与仅最高面，额外走线出现的位置会不同。',
     tradeoff: '熨烫有机会减轻平顶细纹，但会增加走线时间。如果顶壳下方已经塌陷，先处理填充支点和顶壳厚度。',
     experiment: '切一个平顶双台阶，先关闭熨烫，再分别选择“顶面”和“最顶面”。按线型查看两个台阶各自的最后一层。',
-    related: 'top',
+    related: 'ironFlow',
   },
   {
     id: 'ironFlow', group: 'quality', name: '熨烫流量', english: 'Ironing flow',
@@ -48,7 +48,7 @@ export const processExpansion = [
     condition: '先开启熨烫类型，确认预览中已有熨烫走线。只在真正扫过的面上比较，保留相同的熨烫线距和速度。',
     tradeoff: '补料偏少可能填不平细沟；偏多时多余塑料会推到线边，形成凸棱。结果还受原顶面的流量准确度影响。',
     experiment: '在同一块平盖上只小幅调整熨烫流量，各打一个试片。用同一方向的侧光照中间区域，比对沟纹与凸棱。',
-    related: 'top',
+    related: 'ironSpacing',
   },
   {
     id: 'wallOrder', group: 'quality', name: '墙顺序', english: 'Order of walls',
@@ -78,7 +78,7 @@ export const processExpansion = [
     condition: '底部要有实心壳体。桥接底面的走线有自己的规则，直接贴在板上的平底区域最便于比较。',
     tradeoff: '图案会改变接头位置、转弯数量和可见纹理；纹理板本身的表面也会转印到底面，可能盖过细微差别。',
     experiment: '用带通孔的平片，固定首层线宽与速度，只切换底面图案。俯视第一层，观察孔周围的线是并排分段还是逐圈收拢。',
-    related: 'top',
+    related: 'bottomLayers',
   },
   {
     id: 'bottomThickness', group: 'strength', name: '底部壳体厚度', english: 'Bottom shell thickness',
@@ -88,7 +88,7 @@ export const processExpansion = [
     condition: '模型底部要有足够空间，才能看到底壳与填充的过渡。数值为 0 时关闭这项厚度要求，由底部壳体层数决定。',
     tradeoff: '对细层高模型，厚度下限能避免底壳随着层变薄而过薄；提高下限也会增加实心层、重量和耗时。',
     experiment: '切一个足够厚的方块，固定底部两层并采用相同层高。对比厚度为 0 和大于这两层总厚度的值，逐层找出稀疏填充首次出现的位置。',
-    related: 'top',
+    related: 'bottomLayers',
   },
   {
     id: 'thinWalls', group: 'strength', name: '检查薄壁', english: 'Detect thin wall',
@@ -168,7 +168,7 @@ export const processExpansion = [
     condition: '在多个彼此分开的轮廓之间最容易观察。短距离受加减速限制，长距离也不能超过机器的运动上限。',
     tradeoff: '较快空驶能减少空走时间，但增速在许多短行程上可能收效很小。遇到拉丝时，还需要单独检查耗材状态和回抽。',
     experiment: '在板上放两个相隔固定距离的小柱，保留相同空驶加速度。切换空驶速度，查看两柱间的移动路径以及预计时间差。',
-    related: 'outerSpeed',
+    related: 'travelAcceleration',
   },
   {
     id: 'outerAccel', group: 'speed', name: '外墙加速度', english: 'Outer wall acceleration',
@@ -198,7 +198,7 @@ export const processExpansion = [
     condition: '需开启支撑且切片在模型下方确实生成支撑。0 层表示没有专门的顶部接触层，实际样式还由接触面图案和线距决定。',
     tradeoff: '增加层数可能减轻底面印出的稀疏支撑纹，但会增加用料和时间。能否拆下还受顶部 Z 距离与材料组合影响。',
     experiment: '切水平凸台，保持顶部 Z 距离和接触面线距不变。设置 0 层与几层分别切片，在支撑最上方逐层查看线型变化。',
-    related: 'gap',
+    related: 'interfaceSpacing',
   },
   {
     id: 'supportBottomGap', group: 'support', name: '底部Z距离', english: 'Bottom Z distance',
@@ -218,7 +218,7 @@ export const processExpansion = [
     condition: '用普通支撑和足够宽的悬空面比较，避免只看到顶部接触线。树状结构采用不同的分支走线。',
     tradeoff: '主体加密可以让支撑站得更稳，但多耗料且可能难拆。较稀的主体可能托不稳大面积顶部接触层。',
     experiment: '在宽平屋檐下开启普通支撑，固定接触层设置，只改主体线距。看支撑中部同一层的线条间隔，再比较支撑总用量。',
-    related: 'support',
+    related: 'supportStyle',
   },
   {
     id: 'branchDiameter', group: 'support', name: '树状支撑分支直径', english: 'Tree support branch diameter',
@@ -258,7 +258,7 @@ export const processExpansion = [
     condition: 'Skirt 圈数必须大于 0，才会有可叠高的路径。板边空间也要容得下轮廓。',
     tradeoff: '增加层数会形成更高的独立薄墙、增加材料和走线，通常只为观察起始出丝时一层就够。它不会扩大模型本身的贴板面积。',
     experiment: '固定一圈 Skirt 及其距离，只把高度由 1 层改为 3 层。预览滑块从第一层上移，找出周围轮廓消失的层号。',
-    related: 'brim',
+    related: 'skirtDistance',
   },
   {
     id: 'printOrder', group: 'adhesion', name: '打印顺序', english: 'Print sequence',

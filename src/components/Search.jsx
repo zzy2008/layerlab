@@ -4,18 +4,22 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Icon } from './Icon.jsx';
 
-export function Search({ value, onChange, suggestions=false, initialActive=false, onOpenSuggestion, placeholder='搜索中文名、英文名或配置键' }) {
+export function Search({ value, onChange, onBlur, suggestions=false, initialActive=false, onOpenSuggestion, onOpenResults, placeholder='搜索中文名、英文名或配置键' }) {
   const [active, setActive] = useState(initialActive);
   const input = useRef(null);
   const panel = useRef(null);
   const panelId = useId();
   const show = Boolean(suggestions && active && value.trim());
-  const results = show ? searchLessons(value).slice(0, 5) : [];
+  const results = show ? searchLessons(value) : [];
+  const suggested = results.slice(0, 5);
+  const resultHref = value.trim() ? '#index/' + encodeURIComponent(value.trim()) : '#index';
 
   function submit(event) {
     event.preventDefault();
     setActive(false);
-    if (suggestions) location.hash = value.trim() ? 'index/' + encodeURIComponent(value.trim()) : 'index';
+    if (!suggestions) return;
+    onOpenResults?.();
+    location.hash = resultHref;
   }
 
   function navigateSuggestions(event) {
@@ -42,23 +46,26 @@ export function Search({ value, onChange, suggestions=false, initialActive=false
   return <form role="search" className="search-wrap" onSubmit={submit}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setActive(false); }}
     onKeyDown={navigateSuggestions}>
-    <div className="search-field"><span className={suggestions ? "search-leading search-leading-submittable" : "search-leading"}><Icon name="search"/></span>
-      <Input ref={input} type="search" autoComplete="off" aria-label="搜索参数" placeholder={placeholder} value={value}
+    <div className="search-field"><span className="search-leading"><Icon name="search"/></span>
+      <Input ref={input} type="search" autoComplete="off" aria-label="搜索参数" data-reading-focus="home-search" placeholder={placeholder} value={value}
         aria-controls={show ? panelId : undefined}
-        onFocus={() => setActive(true)} onClick={() => setActive(true)}
+        onFocus={() => setActive(true)} onClick={() => setActive(true)} onBlur={onBlur}
         onChange={event => { onChange(event.target.value); setActive(true); }}/>
       {suggestions && <Button type="submit" variant="ghost" size="icon" aria-label="查看全部搜索结果">
         {!value.trim() && <kbd title="按 / 聚焦搜索">/</kbd>}
-        <span className="search-submit-icon"><Icon name={value.trim() ? 'next' : 'search'}/></span>
+        <span className="search-submit-icon"><Icon name="next"/></span>
       </Button>}
     </div>
-    {show && <div className="suggestions" id={panelId} ref={panel}>{results.length ? results.map(entry => {
+    {show && <div className="suggestions" id={panelId} ref={panel}>{suggested.length ? suggested.map(entry => {
       const reason = matchReason(value, entry.id);
       return <a href={entryHref(entry)} key={entry.id} data-reading-focus={'suggestion-' + entry.id}
         onClick={event => onOpenSuggestion?.(event, entry, results)}>
         <div><strong>{entry.name}</strong>{reason && <p className="reason">{reason}</p>}</div>
         <span>{groupFor(entry.group).name}</span><Icon name="next"/>
       </a>;
-    }) : <p role="status">没有匹配项，试试“层高”或“温度”。</p>}</div>}
+    }) : <p role="status">没有匹配项，试试“层高”或“温度”。</p>}
+    {results.length > suggested.length && <a href={resultHref} onClick={event => {
+      if (event.button === 0 && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) onOpenResults?.();
+    }}><strong>查看全部 {results.length} 项</strong><span/><Icon name="next"/></a>}</div>}
   </form>;
 }

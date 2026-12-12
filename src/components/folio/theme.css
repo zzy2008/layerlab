@@ -24,21 +24,26 @@
 }
 
 :root {
-  --folio-paper: #f8f5ee;
-  --folio-surface: #fffcf6;
-  --folio-soft: #eee8dd;
-  --folio-ink: #252320;
-  --folio-muted: #615950;
-  --folio-rule: #d8d0c2;
-  --folio-rule-strong: #8c8074;
-  --folio-accent: #a44029;
-  --folio-accent-fill: #a44029;
-  --folio-on-accent: #fff7ed;
-  --folio-alert: #aa2929;
-  --folio-shadow: 0 12px 28px #3020181a;
+  --folio-paper: #fafbfc;
+  --folio-surface: #ffffff;
+  --folio-soft: #edf1f6;
+  --folio-ink: #17212f;
+  --folio-muted: #536273;
+  --folio-rule: #dce2e9;
+  --folio-rule-strong: #a0aebb;
+  --folio-accent: #1656bb;
+  --folio-accent-fill: #1656bb;
+  --folio-on-accent: #ffffff;
+  --folio-alert: #ab3535;
+  --folio-shadow: 0 12px 28px #17212f1c;
 
-  --folio-type-display: "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", "STSong", "SimSun", Georgia, serif;
-  --folio-type-body: "Source Han Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  --material-wash: #fff0e4;
+  --material-ink: #823d16;
+  --process-wash: #e9f2fd;
+  --process-ink: #174e9c;
+
+  --folio-type-body: system-ui, -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --folio-type-display: var(--folio-type-body);
 
   --ink: var(--folio-ink);
   --muted: var(--folio-muted);
@@ -49,18 +54,23 @@
 }
 
 :root[data-theme="dark"] {
-  --folio-paper: #201e1b;
-  --folio-surface: #282420;
-  --folio-soft: #342e28;
-  --folio-ink: #f5eadb;
-  --folio-muted: #c2b4a3;
-  --folio-rule: #544b40;
-  --folio-rule-strong: #9c8d7e;
-  --folio-accent: #ffa283;
-  --folio-accent-fill: #ee987c;
-  --folio-on-accent: #251813;
-  --folio-alert: #ffa297;
-  --folio-shadow: 0 12px 28px #100b0766;
+  --folio-paper: #14181e;
+  --folio-surface: #1c222c;
+  --folio-soft: #242e3c;
+  --folio-ink: #edf2f9;
+  --folio-muted: #aab8c9;
+  --folio-rule: #344151;
+  --folio-rule-strong: #62768d;
+  --folio-accent: #92bbff;
+  --folio-accent-fill: #9bc1ff;
+  --folio-on-accent: #101f36;
+  --folio-alert: #ff9c9c;
+  --folio-shadow: 0 12px 28px #090d1666;
+
+  --material-wash: #32251e;
+  --material-ink: #ffbe8f;
+  --process-wash: #192c47;
+  --process-ink: #a6cdff;
 }
 
 :where([data-slot="button"], [data-slot="card"], [data-slot="input"]) {

@@ -25,7 +25,7 @@ export const glossary = [
     condition: '模型每层中有封闭内孔时才有对象可补偿。直立通孔过紧时，可固定材料和朝向，先用带孔小样测量效果。',
     tradeoff: '轮廓每侧都在移动。圆孔补偿 0.05 mm，在理想截面上直径约增加 0.10 mm；实体收缩和挤出误差还会影响实测值。',
     experiment: '用同一块带竖直圆孔的试片，分别设为 0 和 +0.05 mm。先看预览中的内圈，再用同一根销钉比较松紧。',
-    related: 'walls',
+    related: 'outerCompensation',
     version,
   },
   {
@@ -36,7 +36,7 @@ export const glossary = [
     condition: '先选择会生成熨烫路径的熨烫类型。只有符合该类型的表面会出现额外走线，可在预览中检查。',
     tradeoff: '线距小会增加往返次数。若顶面本来就缺料，密集熨烫仍可能留下沟缝，先检查未熨烫的顶壳。',
     experiment: '在平顶方块上启用顶面熨烫，保持流量和熨烫速度相同。把当前线距减半，放大顶层的熨烫路径，比较趟数与预计时间。',
-    related: 'top',
+    related: 'ironType',
     version,
   },
   {
@@ -47,7 +47,7 @@ export const glossary = [
     condition: '在切片预览中先确认待调整的路径被识别为桥接。比较时保持跨度、速度和冷却相同。',
     tradeoff: '同样跨度上，料少一点可能减轻中段下垂，过少会让相邻桥线接不上。两端锚点是否扎实也会影响表现。',
     experiment: '选两端有支点的短桥，固定桥接速度与风量，对照 1.0 和 0.9 两个倍率。记录桥底中间的垂线，以及两端有没有断开。',
-    related: 'fan',
+    related: 'bridgeSpeed',
     version,
   },
   {
@@ -80,7 +80,7 @@ export const glossary = [
     condition: '这里控制首层之后的空驶；首层空驶有单独设置。实际运动还受机器上限约束。',
     tradeoff: '提高加速度能缩短短距离空驶的提速过程，也可能在再次起笔后留下振纹。只看空驶目标速度，往往看不出差别。',
     experiment: '在板上放两个相隔一小段距离的小柱，保留空驶速度，只将空驶加速度减半。比较预估耗时；若试打，再看换柱后第一段墙面的纹路。',
-    related: 'outerSpeed',
+    related: 'travelRate',
     version,
   },
   {
@@ -91,7 +91,7 @@ export const glossary = [
     condition: '先开启支撑，设置大于 0 的顶部接触面层数，并检查模型下方确实生成了接触面。',
     tradeoff: '接触面排得密，悬垂底部能得到较均匀的承托，也会增加接触材料和打印时间。同材支撑还要兼顾拆除难度。',
     experiment: '在有水平挑檐的试片上保留相同的顶部 Z 距离，把顶部接触面线距从当前非零值改为 0。俯视最后一层支撑，比较线间空隙。',
-    related: 'gap',
+    related: 'supportRoofLayers',
     version,
   },
   {
@@ -124,7 +124,7 @@ export const glossary = [
     condition: '这个版本需要在设置中启用开发者模式才能看到这一项。Skirt 圈数大于 0 才有可移动的轮廓线。模型靠近打印板边缘时，调整后确认整圈仍放得下。',
     tradeoff: '轮廓离模型越远，占用的板面越大，外围一圈也可能更长。Skirt 与模型保持分离，可用它观察首层试挤。',
     experiment: '开启一圈 Skirt，将距离从 2 mm 改到 6 mm。在首层俯视图中比较外围线的位置，检查它与板边、模型或 Brim 的距离。',
-    related: 'brim',
+    related: 'skirtLoops',
     version,
   },
   {
@@ -146,7 +146,7 @@ export const glossary = [
     condition: '启用“悬垂/桥接强制冷却”后，桥接和符合悬垂阈值的路径才使用这个专门档位。检查风扇速度预览判断哪些区域受到影响。',
     tradeoff: '提高局部风量可能让悬垂边缘更快定形；对层间结合敏感的材料，风量过大也可能削弱这一段的结合。',
     experiment: '切一个带悬垂面的斜坡和一段短桥，固定强制冷却阈值。在材料预设允许的范围内比较两个风量，先用风扇速度视图确认变动落在哪些路径。',
-    related: 'fan',
+    related: 'bridgeFanOverride',
     version,
   },
   ...[...parameterDetails, ...filamentExpansion, ...processExpansion].map(entry => ({ ...entry, version })),

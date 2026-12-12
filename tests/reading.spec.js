@@ -35,39 +35,62 @@ async function expectSingleNeighbor(nav, direction, pair) {
   expect(card.width).toBeCloseTo(pair.width, 1);
 }
 
-test('连续查阅按筛选结果的分组显示顺序，返回时恢复结果和入口焦点', async ({ page }) => {
+async function expectCompactNeighbors(nav) {
+  const left = await previous(nav).boundingBox();
+  const right = await next(nav).boundingBox();
+  expect(left.x + left.width).toBeLessThan(right.x);
+  expect(left.y).toBeCloseTo(right.y, 1);
+  expect(left.width).toBeCloseTo(right.width, 1);
+  expect(left.height).toBeCloseTo(right.height, 1);
+
+  for (const link of [previous(nav), next(nav)]) {
+    const labelLines = await link.locator('.reading-nav-direction').evaluate(label => {
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      return range.getClientRects().length;
+    });
+    expect(labelLines).toBe(1);
+    const arrow = await link.locator('.icon').boundingBox();
+    const bounds = await link.boundingBox();
+    expect(arrow.y + arrow.height / 2).toBeCloseTo(bounds.y + bounds.height / 2, 1);
+  }
+  return { left, right };
+}
+
+test('连续查阅按实际显示的筛选结果顺序，返回时恢复结果和入口焦点', async ({ page }) => {
   await page.goto('/#index');
   const search = page.getByRole('searchbox');
   await search.fill('首层');
   const results = detailLinks(page.getByRole('main'));
   const resultOrder = await hashes(results);
-  expect(resultOrder.slice(0, 3)).toEqual(['#lesson/bed', '#reference/initialFan', '#reference/elephantFoot']);
+  expect(resultOrder.slice(0, 3)).toEqual(['#lesson/firstSpeed', '#reference/firstWidth', '#lesson/bed']);
 
   await results.first().click();
-  await expect(heading(page)).toHaveText('热床温度');
+  await expect(heading(page)).toHaveText('首层速度');
   await expect(progress(page)).toContainText(`第 1 / ${resultOrder.length} 项`);
   await expect(previous(progress(page))).toHaveCount(0);
   await expect(next(progress(page))).toHaveAttribute('href', resultOrder[1]);
   await expect(next(continueReading(page))).toHaveAttribute('href', resultOrder[1]);
   await next(progress(page)).click();
-  await expect(heading(page)).toHaveText('起始层风扇');
+  await expect(heading(page)).toHaveText('首层线宽');
   await expect(previous(progress(page))).toHaveAttribute('href', resultOrder[0]);
   await expect(next(continueReading(page))).toHaveAttribute('href', resultOrder[2]);
   const pair = await expectPairedNeighbors(continueReading(page));
+  const compactPair = await expectCompactNeighbors(progress(page));
   await previous(continueReading(page)).click();
-  await expect(heading(page)).toHaveText('热床温度');
+  await expect(heading(page)).toHaveText('首层速度');
   await expectSingleNeighbor(continueReading(page), 'next', pair.right);
   await next(progress(page)).click();
-  await expect(heading(page)).toHaveText('起始层风扇');
+  await expect(heading(page)).toHaveText('首层线宽');
   await next(continueReading(page)).click();
-  await expect(heading(page)).toHaveText('象脚补偿');
+  await expect(heading(page)).toHaveText('热床温度');
   await expect(progress(page)).toContainText(`第 3 / ${resultOrder.length} 项`);
 
   await page.goBack();
-  await expect(heading(page)).toHaveText('起始层风扇');
+  await expect(heading(page)).toHaveText('首层线宽');
   await expect(next(progress(page))).toHaveAttribute('href', resultOrder[2]);
   await page.goForward();
-  await expect(heading(page)).toHaveText('象脚补偿');
+  await expect(heading(page)).toHaveText('热床温度');
   await continueReading(page).getByRole('link', { name: '返回参数索引', exact: true }).click();
   await expect(heading(page)).toHaveText('参数索引');
   await expect(search).toHaveValue('首层');
@@ -79,6 +102,7 @@ test('连续查阅按筛选结果的分组显示顺序，返回时恢复结果�
   await expect(next(continueReading(page))).toHaveCount(0);
   await expect(previous(progress(page))).toHaveAttribute('href', resultOrder.at(-2));
   await expectSingleNeighbor(continueReading(page), 'prev', pair.left);
+  await expectSingleNeighbor(progress(page), 'prev', compactPair.left);
 });
 
 test('首页目录返回后保持展开状态并重新聚焦原参数', async ({ page }) => {
@@ -132,16 +156,44 @@ test('离线直接打开详情后使用所属分组的顺序和边界', async ({
   await expect(heading(page)).toHaveText('首层层高');
   await expect(previous(progress(page))).toHaveAttribute('href', '#lesson/layer');
   await expect(next(progress(page))).toHaveAttribute('href', '#lesson/seam');
+  const compactPair = await expectCompactNeighbors(progress(page));
   const end = continueReading(page);
   const pair = await expectPairedNeighbors(end);
   await previous(end).click();
   await expect(heading(page)).toHaveText('层高');
   await expect(previous(progress(page))).toHaveCount(0);
   await expect(next(progress(page))).toHaveAttribute('href', '#reference/initialHeight');
+  await expectSingleNeighbor(progress(page), 'next', compactPair.right);
   await expectSingleNeighbor(end, 'next', pair.right);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await continueReading(page).getByRole('link', { name: '返回打印质量', exact: true }).click();
   await expect(heading(page)).toHaveText('打印质量');
+});
+
+test('深色离线版的详情导航与配置键分隔线等宽，正文行长受限', async ({ page, context }) => {
+  await context.setOffline(true);
+  await page.setViewportSize({ width: 1126, height: 1132 });
+  const offline = pathToFileURL(resolve('dist/offline.html')).href;
+  await page.goto(offline);
+  await page.getByRole('combobox', { name: '外观主题' }).selectOption('dark');
+  const directory = page.getByRole('region', { name: '设置目录', exact: true });
+  const group = directory.getByRole('region', { name: '打印质量', exact: true });
+  await detailLink(group, '#reference/initialHeight').click();
+  await expect(heading(page)).toHaveText('首层层高');
+
+  const content = page.locator('article.detail');
+  const bounds = await content.boundingBox();
+  const keys = content.locator('.keys');
+  await expect(keys).toHaveCSS('border-top-width', '1px');
+  for (const element of [progress(page), keys, continueReading(page)]) {
+    const box = await element.boundingBox();
+    expect(box.x).toBeCloseTo(bounds.x, 1);
+    expect(box.width).toBeCloseTo(bounds.width, 1);
+  }
+  const copy = await content.locator('.reference-copy > p').first().boundingBox();
+  expect(copy.width).toBeLessThan(bounds.width);
+  await expectCompactNeighbors(progress(page));
+  await expectPairedNeighbors(continueReading(page));
 });
 
 test('流量比例页末的相邻参数在同一排并等大', async ({ page }) => {

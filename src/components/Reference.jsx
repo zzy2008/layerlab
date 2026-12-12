@@ -1,10 +1,8 @@
-import { entries, entryHref } from '../data/search.js';
 import { DetailHeader } from './DetailHeader.jsx';
 import { ReadingNav } from './ReadingNav.jsx';
+import { RelatedEntry } from './RelatedEntry.jsx';
 
 export function Reference({ entry, reading }) {
-  const related = entry.related && entries.find(item => item.id === entry.related);
-  const relatedLabel = related?.condition ? '关联参数' : '关联演示';
   return <article className="page detail reference">
     <DetailHeader entry={entry} reading={reading}/>
     <div className="reference-copy"><h2>这个设置管什么</h2><p>{entry.meaning}</p>
@@ -14,8 +12,7 @@ export function Reference({ entry, reading }) {
       <div className="keys">配置键 {entry.keys.map(key => <code key={key}>{key}</code>)}</div>
       <p className="version">核对版本 · Bambu Studio {entry.version}</p>
     </div>
-    {related && <div className="chips"><a href={entryHref(related)}
-      onClick={event => reading.onNavigate(event, related)}>{relatedLabel} · {related.name}</a></div>}
+    <RelatedEntry id={entry.related} onNavigate={reading.onNavigate}/>
     <ReadingNav {...reading}/>
   </article>;
 }

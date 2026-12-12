@@ -13,7 +13,7 @@ export const filamentExpansion = [
     condition: '这里填写进料前的原丝直径，单位为毫米。核对线盘规格以及当前挤出机支持的丝径。',
     tradeoff: '软件里把丝径填大，会使相同体积对应的计划送丝长度变短。用虚构的直径补救顶面缝隙，会让以后换模型或做流量校准更难判断。',
     experiment: '在耗材副本中只改变直径，分别切同一小方块，比较预计用丝长度。完成后恢复实测或厂家标称的丝径。',
-    related: 'volume',
+    related: 'flowRatio',
   },
   {
     id: 'filamentPrice', group: 'filament', name: '价格', english: 'Price',
@@ -23,7 +23,7 @@ export const filamentExpansion = [
     condition: '统计以切片估算用量为基础。输入单价时只计净料重量，并让不同耗材使用同一种货币。',
     tradeoff: '改价格会改变费用统计。机时、电费、试打和失败件需要另计，走线和预计打印时长沿用原工艺。',
     experiment: '保持同一工程和用料，把副本中的单价翻倍。重新切片，看材料费用是否翻倍，同时核对克数和预计时间。',
-    related: 'density',
+    related: 'materialDensity',
   },
   {
     id: 'filamentShrink', group: 'filament', name: '收缩', english: 'Shrinkage',
@@ -33,7 +33,7 @@ export const filamentExpansion = [
     condition: '按打印轮廓的耗材决定补偿。先让试件充分冷却，用相同的方向和测量位置重复验证。',
     tradeoff: '补偿会同时改变整个零件的平面尺寸，也会占用更多板面空间。只有孔偏小或只有首层变宽时，整件缩放容易连带改动原本正确的部分。',
     experiment: '打印两根不同标称长度的试条，比较实测值与标称值的比值。若比例接近，用该比例建立副本，再切同一试条检查外轮廓。',
-    related: 'walls',
+    related: 'outerCompensation',
   },
   {
     id: 'nozzleHardness', group: 'filament', name: '喷嘴硬度要求', english: 'Required nozzle HRC',
@@ -163,7 +163,7 @@ export const filamentExpansion = [
     condition: '工艺必须开启熨烫，模型也要有被选中熨烫的顶面。可在切片预览里用线型确认这一段确实存在。',
     tradeoff: '风量变化会改变顶面冷却和光泽。过量挤出造成的凸痕可能需要调整熨烫流量，仅改风扇未必改善。',
     experiment: '对同一平顶片启用熨烫，保持熨烫流量、速度和间距不变。比较沿用普通风量与指定专用风量时，最后几条扫面路径的风扇速度。',
-    related: 'top',
+    related: 'ironType',
   },
   {
     id: 'retractZHop', group: 'retraction', name: '回抽时抬升Z', english: 'Z hop when retract',
@@ -173,7 +173,7 @@ export const filamentExpansion = [
     condition: '勾选这项耗材覆盖，或沿用打印机的值。观察触发回抽和抬升条件的空移，并留意机型预设的抬升高度范围。',
     tradeoff: '较高的抬升能增加经过凸起时的余量，也会延长空移，有时会拖出更多细丝。频繁擦碰还应查看模型是否翘边。',
     experiment: '选择两个间距较远的柱子，只改抬升高度。打开空驶显示，从侧面逐段播放喷嘴离开第一根柱子到到达第二根柱子的过程。',
-    related: 'seam',
+    related: 'retractZHopType',
   },
   {
     id: 'retractZHopType', group: 'retraction', name: 'Z抬升方式', english: 'Z Hop Type',
@@ -183,7 +183,7 @@ export const filamentExpansion = [
     condition: '勾选耗材的方式覆盖，并确保实际抬升高度大于 0。自动选项由切片器决定具体动作。',
     tradeoff: '不同路线会改变喷嘴在起点附近停留的时间，以及何时获得完整的净空。要同时关注移动起点的丝痕和沿途障碍。',
     experiment: '保留同一次跨柱移动与相同抬升高度，分别切普通与斜向。侧视并放大空驶起点，比较开始水平移动时喷嘴已经升起多少。',
-    related: 'seam',
+    related: 'retractZHop',
   },
   {
     id: 'retractSpeedOverride', group: 'retraction', name: '回抽速度', english: 'Retraction Speed',
@@ -193,7 +193,7 @@ export const filamentExpansion = [
     condition: '勾选该项覆盖，保持回抽长度大于 0。观察发生普通回抽的空移，换料卸载有不同的动作。',
     tradeoff: '速度过慢可能来不及缓解喷嘴压力，过快可能使送料齿轮打滑。软料通常更需要结合实际送料状态观察。',
     experiment: '用同一卷干燥材料做双柱对照。固定回抽长度、喷嘴温度和装填速度，只调回抽速度，比较拉丝和挤出机是否出现异常滑动。',
-    related: 'nozzle',
+    related: 'retractLength',
   },
   {
     id: 'reloadSpeedOverride', group: 'retraction', name: '装填速度', english: 'Deretraction Speed',
@@ -203,7 +203,7 @@ export const filamentExpansion = [
     condition: '先有非零回抽，并启用这项耗材覆盖。普通送料回填和 AMS 向打印机加载一整段新丝属于不同动作。',
     tradeoff: '较慢的回填会增加每次重新起笔前的用时。较快可能使某些软料送料不稳，应同时查看起笔处有没有局部缺口或凸点。',
     experiment: '用两条彼此分开的短墙，固定回抽长度和回抽速度，从“0，跟随回抽”改到一个明确的较低值，比较每次重新起笔的表现。',
-    related: 'seam',
+    related: 'retractSpeedOverride',
   },
   {
     id: 'retractTravelThreshold', group: 'retraction', name: '空驶距离阈值', english: 'Travel distance threshold',
@@ -213,7 +213,7 @@ export const filamentExpansion = [
     condition: '勾选耗材覆盖，保留非零回抽长度。换层强制回抽等独立触发条件也会影响你看到的标记。',
     tradeoff: '门槛较低会让短途也频繁回抽，能减少某些渗丝，但会增加送料动作。门槛较高则会留下更多无回抽的短途空移。',
     experiment: '摆三根间距不同的小柱，先确认两段空驶长度，再选介于两者之间的阈值。逐段检查同一层的回抽标记。',
-    related: 'nozzle',
+    related: 'retractLength',
   },
   {
     id: 'retractOnLayerChange', group: 'retraction', name: '换层时回抽', english: 'Retract when change layer',
@@ -223,7 +223,7 @@ export const filamentExpansion = [
     condition: '需勾选该字段的耗材覆盖并打开其开关，回抽长度须有效。若这个位置原先就会回抽，两份切片的动作可能相同。',
     tradeoff: '能帮助收住某些换层接点，也可能让每层多一次退丝、回填，进而影响耗时和下一层起笔。',
     experiment: '切一个单柱并固定接缝位置，比较开关两种切片。选普通中间层，逐段播放上一层最后一圈与下一层第一圈之间的动作。',
-    related: 'seam',
+    related: 'retractTravelThreshold',
   },
   {
     id: 'wipeOnRetract', group: 'retraction', name: '回抽时擦拭', english: 'Wipe while retracting',
@@ -233,7 +233,7 @@ export const filamentExpansion = [
     condition: '启用这项耗材覆盖与擦拭开关，确保有回抽且擦拭距离大于 0。它发生在当前模型表面。',
     tradeoff: '有时可以减轻离开处的丝尾，也可能在光滑外墙留下短短的擦痕。变化集中在退丝前后的局部。',
     experiment: '选有多次跨区空移的双柱，保持擦拭距离和回抽长度不变，只开关擦拭。放大喷嘴离开每个轮廓前的最后一段。',
-    related: 'seam',
+    related: 'retractWipeDistance',
   },
   {
     id: 'retractWipeDistance', group: 'retraction', name: '擦拭距离', english: 'Wipe Distance',
@@ -243,6 +243,6 @@ export const filamentExpansion = [
     condition: '需开启回抽时擦拭并勾选距离覆盖。实际可回走的长度还受上一条路径可用长度限制。',
     tradeoff: '较长可能更容易带走丝尾，但也会让喷嘴接触较长一段表面。短墙上即使填很大，也可能没有足够的轨迹可用。',
     experiment: '分别查看长墙和短墙末端，在同一组回抽条件下调整擦拭距离。比较喷嘴实际沿原线折返的位置与距离。',
-    related: 'seam',
+    related: 'wipeOnRetract',
   },
 ];

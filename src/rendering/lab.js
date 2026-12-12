@@ -323,15 +323,13 @@ function roofs(r, choice) {
     r.solid(fillShape, y, y + .042, mint, 0, true);
   }
 }
-function speed(r, choice, key, t) {
+function speed(r, key, linearSpeed, distance) {
   const first = key === 'firstSpeed', h = first ? .055 : .46;
   const shape = pill(2.12, 1.48, .25);
   r.shadow(1.92, 1.48);
   if (first) r.solid(pill(2.76, 2.13, .14), -.075, -.005, graphite);
   r.solid(shape, 0, h, mint, .050, true);
-  // Hold the extruded cross-section at 0.08 mm² for the flow-limit demonstration.
-  const rates = key === 'volume' ? [100, 150, 200] : first ? [20, 35, 50] : [60, 120, 180];
-  const contour = inset(shape, .035), rate = rates[choice] / 190;
+  const contour = inset(shape, .035), rate = linearSpeed / 190;
   r.loop(contour, h + .015, 'rgba(233,255,221,.68)', 1.4);
   const lengths = contour.map(([x, z], i) => Math.hypot(x - contour[(i + 1) % contour.length][0], z - contour[(i + 1) % contour.length][1]));
   const total = lengths.reduce((a, b) => a + b, 0);
@@ -341,14 +339,14 @@ function speed(r, choice, key, t) {
     const a = contour[k], b = contour[(k + 1) % contour.length], f = length / lengths[k];
     return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
   }
-  const distance = t * rate + total * .13, trail = [];
+  const positionOnLoop = distance + total * .13, trail = [];
   // Even a stationary, reduced-motion frame shows the distance covered in a fixed time.
   for (let i = 0; i <= 32; i++) {
-    const [x, z] = position(distance - rate * 2 * (1 - i / 32));
+    const [x, z] = position(positionOnLoop - rate * 2 * (1 - i / 32));
     trail.push(r.project(x, h + .021, z));
   }
   r.stroke(trail, '#ffcf85', Math.max(2, r.scale * .038));
-  const [x, z] = position(distance);
+  const [x, z] = position(positionOnLoop);
   nozzle(r, x, z, h + .028, brass, .48);
 }
 function nozzle(r, x, z, y, hot, size = 1) {
@@ -431,6 +429,7 @@ export function createLab(canvas, key = 'layer', index = 1) {
   let width = 0, height = 0, dpr = 1, visible = true, dead = false, active = null;
   let time = 0, entered = 0, frame = 0, previous = 0, transition = null;
   let scarfProgress = null;
+  let volumeSpeed = 0, volumeDistance = 0;
   const events = new AbortController(), opt = { signal: events.signal };
   const clampIndex = i => clamp(Math.round(Number(i) || 0), 0, key === 'support' ? 1 : 2);
   index = clampIndex(index);
@@ -445,7 +444,11 @@ export function createLab(canvas, key = 'layer', index = 1) {
     if (dead || !width || !height) return;
     const dt = previous ? Math.min((now - previous) / 1000, .065) : 0;
     previous = now;
-    if (!reduced.matches) { entered = Math.min(1, entered + dt * 1.35); time += dt; }
+    if (!reduced.matches) {
+      entered = Math.min(1, entered + dt * 1.35);
+      time += dt;
+      volumeDistance += dt * volumeSpeed / 190;
+    }
     const angle = yaw + (reduced.matches ? 0 : .115 * (1 - entered) ** 2);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, width, height);
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -460,7 +463,12 @@ export function createLab(canvas, key = 'layer', index = 1) {
       case 'top': roofs(r, index); break;
       case 'fan': coolingFan(r, index, time); break;
       case 'gap': support(r, 1, [.06, .15, .27][index]); break;
-      case 'firstSpeed': case 'outerSpeed': case 'volume': speed(r, index, key, time); break;
+      case 'volume': speed(r, key, volumeSpeed, volumeDistance); break;
+      case 'firstSpeed': case 'outerSpeed': {
+        const linearSpeed = (key === 'firstSpeed' ? [20, 35, 50] : [60, 120, 180])[index];
+        speed(r, key, linearSpeed, time * linearSpeed / 190);
+        break;
+      }
       case 'nozzle': case 'bed': temperature(r, index, key); break;
       case 'support': support(r, index); break;
       case 'brim': brim(r, index); break;
@@ -474,7 +482,7 @@ export function createLab(canvas, key = 'layer', index = 1) {
     }
     if (transition || (!reduced.matches && (entered < 1 || ['firstSpeed', 'outerSpeed', 'volume', 'fan'].includes(key)))) schedule();
   }
-  function change(nextKey, nextIndex) {
+  function change(nextIndex) {
     if (dead) return;
     if (!reduced.matches && key !== 'filamentScarfType' && width && height) {
       const snapshot = document.createElement('canvas');
@@ -482,9 +490,15 @@ export function createLab(canvas, key = 'layer', index = 1) {
       snapshot.getContext('2d').drawImage(canvas, 0, 0);
       transition = { canvas: snapshot, start: performance.now() };
     }
-    key = nextKey; index = clampIndex(nextIndex); schedule();
+    index = clampIndex(nextIndex); schedule();
   }
-  function changeZoom(factor) { zoom = clamp(zoom * factor, .62, 1.58); schedule(); }
+  function changeZoom(factor) {
+    const next = clamp(zoom * factor, .62, 1.58);
+    if (next === zoom) return false;
+    zoom = next;
+    schedule();
+    return true;
+  }
   function reset() { yaw = startYaw; pitch = startPitch; zoom = 1; schedule(); }
   function resize() {
     width = canvas.clientWidth; height = canvas.clientHeight;
@@ -494,6 +508,7 @@ export function createLab(canvas, key = 'layer', index = 1) {
   }
   canvas.addEventListener('pointerdown', e => {
     if (active || e.button !== 0) return;
+    if (e.pointerType === 'mouse') canvas.focus({ preventScroll: true });
     active = { id: e.pointerId, x: e.clientX, y: e.clientY };
     canvas.setPointerCapture(e.pointerId); canvas.style.cursor = 'grabbing'; entered = 1;
   }, opt);
@@ -508,7 +523,8 @@ export function createLab(canvas, key = 'layer', index = 1) {
   }
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) canvas.addEventListener(name, release, opt);
   canvas.addEventListener('wheel', e => {
-    e.preventDefault(); changeZoom(Math.exp(-e.deltaY * .0018));
+    if (document.activeElement !== canvas || e.ctrlKey || e.metaKey || !e.deltaY) return;
+    if (changeZoom(Math.exp(-e.deltaY * .0018))) e.preventDefault();
   }, { ...opt, passive: false });
   canvas.addEventListener('keydown', e => {
     if (e.key === 'Home') reset();
@@ -531,8 +547,8 @@ export function createLab(canvas, key = 'layer', index = 1) {
   reduced.addEventListener('change', schedule, opt);
   resize();
   return {
-    setIndex(i) { change(key, i); },
-    setKey(nextKey, i = 1) { change(nextKey, i); },
+    setIndex: change,
+    setVolumeSpeed(speed) { volumeSpeed = speed; schedule(); },
     setScarfProgress(progress) { scarfProgress = progress; schedule(); },
     reset, changeZoom,
     destroy() {

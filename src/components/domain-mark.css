@@ -1,0 +1,74 @@
+.domain-mark {
+  --mark-line: #222d42;
+  --mark-faint-line: #4e657f;
+  --mark-ivory: #fff1d4;
+  --mark-metal: #ba9273;
+  --mark-hub: #eac7a0;
+  --mark-orange: #f47734;
+  --mark-orange-dark: #bd4727;
+  --mark-orange-light: #ffad60;
+  --mark-blue: #769cff;
+  --mark-blue-wall: #345fdb;
+  --mark-infill: #c9e0ff;
+  --mark-perimeter: #edf4ff;
+  --mark-nozzle: #b4c6de;
+  display: block;
+  stroke: var(--mark-line);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.45;
+}
+
+:root[data-theme="dark"] .domain-mark {
+  --mark-line: #182239;
+  --mark-faint-line: #7a94ba;
+  --mark-ivory: #f2cb9b;
+  --mark-metal: #b08975;
+  --mark-hub: #d9a36d;
+  --mark-orange: #ff904e;
+  --mark-orange-dark: #c85132;
+  --mark-orange-light: #ffbe75;
+  --mark-blue: #80a4ff;
+  --mark-blue-wall: #496de2;
+  --mark-infill: #d3e5ff;
+  --mark-perimeter: #f0f6ff;
+  --mark-nozzle: #becce6;
+}
+
+.domain-mark__flange { fill: var(--mark-ivory); }
+.domain-mark__flange-edge { fill: var(--mark-metal); }
+.domain-mark__hub { fill: var(--mark-hub); }
+.domain-mark__bore { fill: var(--mark-line); stroke-width: .75; }
+.domain-mark__orange { fill: var(--mark-orange); }
+.domain-mark__orange-shadow { fill: var(--mark-orange-dark); stroke: none; }
+.domain-mark__orange-glint { fill: var(--mark-orange-light); stroke: none; }
+.domain-mark__rim { fill: none; stroke-width: .65; }
+.domain-mark__cutout { stroke-width: .85; }
+.domain-mark__winding { fill: none; stroke: var(--mark-orange-dark); stroke-width: .95; }
+.domain-mark__edge-highlight { fill: none; stroke: #fff9eb; stroke-width: .95; }
+.domain-mark__filament { fill: none; transform-origin: 47px 82px; }
+.domain-mark__filament-outline { stroke-width: 2.7; }
+.domain-mark__filament-core { stroke: var(--mark-orange); stroke-width: 1.35; }
+
+.domain-mark__layer-face { fill: var(--mark-blue); }
+.domain-mark__layer-wall { fill: var(--mark-blue-wall); }
+.domain-mark__layer-seam { fill: none; stroke: var(--mark-infill); stroke-width: .65; opacity: .72; }
+.domain-mark__infill-bed { fill: var(--mark-blue-wall); stroke-width: .75; }
+.domain-mark__infill { fill: none; stroke: var(--mark-infill); stroke-width: 1.8; }
+.domain-mark__perimeter { fill: none; stroke: var(--mark-perimeter); stroke-width: .95; }
+.domain-mark__nozzle-back { fill: var(--mark-faint-line); }
+.domain-mark__nozzle-front { fill: var(--mark-nozzle); }
+.domain-mark__nozzle-top { fill: var(--mark-infill); }
+.domain-mark__nozzle-shaft { fill: var(--mark-nozzle); }
+.domain-mark__nozzle-detail { fill: none; stroke-width: .65; }
+.domain-mark__extrusion { fill: none; stroke: var(--mark-perimeter); stroke-width: 1.8; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .domain-mark__filament,
+  .domain-mark__nozzle {
+    transition: transform 230ms cubic-bezier(.2, .7, .3, 1);
+  }
+
+  .directory-title:is(:hover, :focus-within) .domain-mark__filament { transform: rotate(-3deg); }
+  .directory-title:is(:hover, :focus-within) .domain-mark__nozzle { transform: translate(3px, 1.5px); }
+}

@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { domains, groups, groupsFor } from '../data/groups.js';
 import { entries, entryHref } from '../data/search.js';
-import { ChapterIndex, FoldoutIndex, FolioLink, ParameterRow } from '@/components/folio';
+import { FoldoutIndex, FolioLink, ParameterRow } from '@/components/folio';
+import { Icon } from './Icon.jsx';
+import { DomainMark } from './DomainMark.jsx';
 
 const featuredIds = {
   filament: ['nozzle', 'bed', 'flowRatio', 'volume'],
@@ -30,11 +33,14 @@ function DirectoryGroup({ group, expanded, onExpand, onOpenEntry }) {
   const ordered = directoryEntriesFor(group.id);
   const title = 'home-group-' + group.id;
   return <section className="directory-group" aria-labelledby={title}>
-    <div className="directory-group-heading">
-      <h3 id={title}><FolioLink href={'#group/' + group.id}>{group.name}</FolioLink></h3>
-      <span>{ordered.length} 项</span>
-    </div>
-    <FoldoutIndex items={ordered} initialOpen={expanded} onOpenChange={onExpand} renderItem={entry =>
+    <FoldoutIndex items={ordered} initialOpen={expanded} onOpenChange={onExpand}
+      heading={<div className="directory-group-heading">
+        <Icon name={group.id}/>
+        <h3 id={title}><FolioLink href={'#group/' + group.id} aria-label={group.name}>
+          {group.id === 'retraction' ? <><span className="directory-group-full">{group.name}</span><span className="directory-group-short" aria-hidden="true">回抽与覆盖</span></> : group.name}
+        </FolioLink></h3>
+      </div>}
+      renderItem={entry =>
       <ParameterRow href={entryHref(entry)} data-reading-focus={entry.id}
         onClick={event => onOpenEntry(event, entry, {
           items: ordered, scopeLabel: group.name, returnLabel: '返回首页目录',
@@ -43,8 +49,8 @@ function DirectoryGroup({ group, expanded, onExpand, onOpenEntry }) {
 }
 
 const descriptions = {
-  materials: '温度、挤出、冷却与回抽',
-  process: '质量、强度、速度、支撑与热床粘接',
+  materials: '温度、流量、冷却与回抽',
+  process: '质量、强度、速度与支撑',
 };
 
 export const directoryChapters = domains.map(domain => ({
@@ -54,24 +60,47 @@ export const directoryChapters = domains.map(domain => ({
   description: descriptions[domain.id],
 }));
 
-function DirectoryColumn({ domain, expanded, onExpand, onOpenEntry }) {
+function DirectoryColumn({ domain, expanded, onExpand, onOpenEntry, showQuickLinks, onCloseQuickLinks }) {
   const title = 'directory-title-' + domain.id;
-  return <section id={'home-' + domain.id} className="directory-column" aria-labelledby={title} tabIndex={-1}>
-    <div className="directory-title">
-      <h2 id={title}><FolioLink href={'#' + domain.id}>{domain.name}</FolioLink></h2>
-      <p>{descriptions[domain.id]} <span>{totalsByDomain[domain.id]} 项</span></p>
+  return <section id={'home-' + domain.id} className="directory-column" data-domain={domain.id} aria-labelledby={title} tabIndex={-1}>
+    <div className="directory-cover">
+      <a className="directory-title" href={'#' + domain.id} aria-labelledby={title} aria-describedby={title + '-description'}>
+        <div className="directory-cover-copy">
+          <h2 id={title}>{domain.name}</h2>
+          <span className="directory-cover-description" id={title + '-description'}>
+            <span>{totalsByDomain[domain.id]} 项参数</span>
+            <span className="directory-cover-summary">{descriptions[domain.id]}</span>
+          </span>
+        </div>
+        <DomainMark domain={domain.id} className="directory-mark"/>
+        <Icon name="next"/>
+      </a>
     </div>
+    {showQuickLinks && <nav className="directory-quick-links" id={'home-links-' + domain.id} aria-label={domain.shortName + '分组直达'}>
+      <button type="button" onClick={onCloseQuickLinks}><Icon name="close"/>关闭分组导航</button>
+      {groupsFor(domain.id).map(group => <FolioLink key={group.id} href={'#group/' + group.id}>{group.name}</FolioLink>)}
+    </nav>}
     {groupsFor(domain.id).map(group => <DirectoryGroup key={group.id} group={group}
       expanded={expanded.includes(group.id)} onExpand={open => onExpand(group.id, open)} onOpenEntry={onOpenEntry}/>)}
   </section>;
 }
 
-export function Directory({ children, expanded = [], onExpand, onOpenEntry }) {
+export function Directory({ children, expanded = [], onExpand, onOpenEntry, jumpDomain }) {
+  const [dismissed, setDismissed] = useState(false);
+  const activeJump = dismissed ? undefined : jumpDomain;
   return <section className="directory" aria-label="设置目录">
-    <ChapterIndex className="directory-nav" label="跳到首页目录分栏" chapters={directoryChapters}/>
+    <nav className="directory-nav" aria-label="跳到首页目录分栏">
+      {domains.map(domain => <a href={'#home-' + domain.id} key={domain.id} aria-expanded={activeJump === domain.id}
+        aria-controls={activeJump === domain.id ? 'home-links-' + domain.id : undefined}
+        onClick={() => setDismissed(false)}>{domain.shortName}分组<Icon name="down"/></a>)}
+    </nav>
     <div className="directory-columns">
       {domains.map(domain => <DirectoryColumn key={domain.id} domain={domain}
-        expanded={expanded} onExpand={onExpand} onOpenEntry={onOpenEntry}/>)}
+        expanded={expanded} onExpand={onExpand} onOpenEntry={onOpenEntry}
+        showQuickLinks={activeJump === domain.id} onCloseQuickLinks={() => {
+          setDismissed(true);
+          document.getElementById('home-' + domain.id).focus({ preventScroll: true });
+        }}/>)}
     </div>
     {children}
   </section>;

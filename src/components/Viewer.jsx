@@ -1,7 +1,10 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createLab } from '../rendering/lab.js';
+import { initialTargetSpeed, volumeExample, volumeLimits, volumeObservation } from '../data/volumeExample.js';
 import { StepSelector } from '@/components/folio';
 import { Icon } from './Icon.jsx';
+import { VolumeControls } from './VolumeControls.jsx';
+import './viewer.css';
 
 const scarfPhases = [
   '观察外轮廓最上面一层。',
@@ -62,9 +65,12 @@ function ScarfDetail({ selected, playback, onPlay }) {
 }
 
 export function Viewer({ lesson }) {
-  const initial = lesson.id === 'support' ? 0 : 1;
+  const isVolume = lesson.id === 'volume';
+  const initial = lesson.id === 'support' || isVolume ? 0 : 1;
   const isScarf = lesson.id === 'filamentScarfType';
   const [selected, select] = useState(initial);
+  const [target, setTarget] = useState(initialTargetSpeed);
+  const [adaptive, setAdaptive] = useState(false);
   const [playback, setPlayback] = useState({ phase: 0, stepped: false });
   const canvas = useRef(null);
   const renderer = useRef(null);
@@ -77,6 +83,9 @@ export function Viewer({ lesson }) {
       lab.destroy(); renderer.current = null;
     };
   }, [lesson.id, initial]);
+  useEffect(() => {
+    if (isVolume) renderer.current?.setVolumeSpeed(volumeExample(volumeLimits[selected], target, adaptive).speed);
+  }, [isVolume, selected, target, adaptive]);
   function choose(index) {
     if (index === selected) return;
     if (isScarf) {
@@ -85,7 +94,7 @@ export function Viewer({ lesson }) {
       setPlayback({ phase: 0, stepped: false });
     }
     select(index);
-    renderer.current?.setIndex(index);
+    if (!isVolume) renderer.current?.setIndex(index);
   }
   function playScarf() {
     cancelAnimationFrame(walkingFrame.current);
@@ -118,18 +127,18 @@ export function Viewer({ lesson }) {
   }
   const choice = lesson.choices[selected];
   return <section className="viewer" aria-label={lesson.name + '示意与对比'}>
+    <div className="stage-bar"><strong><Icon name="cube"/>3D 演示</strong><span>拖动旋转</span></div>
     <div className={isScarf ? 'stage scarf-stage' : 'stage'}>
-      <span className="stage-label"><Icon name="cube"/>拖动旋转</span>
-      <span className="stage-code">{lesson.english}</span>
-      <canvas ref={canvas} tabIndex="0" aria-label={lesson.name+' '+choice.label+'。拖动或按方向键旋转，加减键缩放。'}/>
+      <canvas ref={canvas} tabIndex="0" aria-label={lesson.name+' '+choice.label+'。拖动或按方向键旋转，聚焦后可用滚轮或加减键缩放。'}/>
       <div className="model-tools"><button type="button" aria-label="缩小模型" title="缩小" onClick={() => renderer.current?.changeZoom(1/1.2)}>−</button><button type="button" aria-label="放大模型" title="放大" onClick={() => renderer.current?.changeZoom(1.2)}>+</button><button className="reset" type="button" aria-label="重置视角" title="重置视角" onClick={() => renderer.current?.reset()}><Icon name="rotate"/></button></div>
     </div>
-    <div className="controls"><span className="control-label">{isScarf ? '斜拼范围' : '对比典型值'}</span>
-      <StepSelector choices={lesson.choices} selectedIndex={selected} onSelect={choose} label={isScarf ? '斜拼范围' : '典型值'}/>
+    <div className="controls"><span className="control-label">{isScarf ? '斜拼范围' : isVolume ? '3D 演示上限' : '对比典型值'}</span>
+      <StepSelector choices={lesson.choices} selectedIndex={selected} onSelect={choose} label={isScarf ? '斜拼范围' : isVolume ? '3D 演示上限' : '典型值'}/>
     </div>
+    {isVolume && <p className="observation" aria-live="polite">{volumeObservation(volumeLimits[selected], target, adaptive)}</p>}
+    {isVolume && <VolumeControls selected={selected} target={target} adaptive={adaptive} onTarget={setTarget} onAdaptive={setAdaptive}/>}
     {isScarf && <ScarfDetail selected={selected} playback={playback} onPlay={playScarf}/>}
-    <p className="observation" aria-live="polite">{choice.note}</p>
-    {lesson.id === 'volume' && <p className="model-note">示意固定线条截面积为 0.08 mm²，假设只受体积流量限制。金色轨迹表示相同时间内的走线距离。</p>}
+    {!isVolume && <p className="observation" aria-live="polite">{choice.note}</p>}
     {lesson.id === 'gap' && <p className="model-note">金色为支撑。顶部间隙已放大，便于比较。</p>}
     {lesson.id === 'fan' && <p className="model-note">模拟短层触发风速上限时的相对变化，气流线长度仅作示意。</p>}
   </section>;

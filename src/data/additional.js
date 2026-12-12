@@ -1,4 +1,6 @@
 // Verified against the v02.09.02.62 PrintConfig.cpp, GUI/Tab.cpp and zh_CN catalog.
+import { initialTargetSpeed, volumeLimits, volumeObservation } from './volumeExample.js';
+
 export const additionalLessons = [
   {
     id: 'fan', group: 'cooling', name: '最大部件风扇速度', english: 'Max fan speed threshold',
@@ -15,16 +17,16 @@ export const additionalLessons = [
   },
   {
     id: 'volume', group: 'filament', name: '最大体积速度', english: 'Max volumetric speed',
-    keys: ['filament_max_volumetric_speed'], aliases: ['最大体积流量', '体积速度限制', '体积流速', '熔料上限', 'MVS', 'mm³/s', 'mm3/s'],
+    keys: ['filament_max_volumetric_speed', 'filament_adaptive_volumetric_speed'], aliases: ['最大体积流量', '体积速度限制', '体积流速', '熔料上限', 'MVS', 'mm³/s', 'mm3/s', '自适应', '自适应流量', '自适应体积速度', 'Adaptive volumetric speed'],
     path: ['耗材丝设置', '耗材丝', '体积速度限制', '最大体积速度'],
-    meaning: '这个数字限制每秒允许挤出多少体积的塑料。线条越宽、每层越厚，走同样一段路就越费料；需要的流量超过上限时，切片软件会让喷嘴放慢。',
-    when: '如果只有高速长直线开始断线、表面出现空隙，可以检查这卷料在当前喷嘴和温度下能稳定熔化多少。提高上限只是允许机器走得更快，实际还受目标速度、冷却、加速度及自适应体积速度限制。',
-    experiment: '用长方盒的内部直线填充作对照。固定线宽、层高和工艺速度；若预设启用了自适应体积速度，可在预设副本内关闭以隔离变量。分别按三档切片，对照长线中段的流量与速度。实打前按当前耗材、温度和喷嘴核实可用范围。',
-    choices: [
-      { label: '8 mm³/s', note: '找一段达到这个上限的长直线，记下该处的流量、速度和整盘预计时间。' },
-      { label: '12 mm³/s', note: '比较同一段直线是否加快。若流量仍低于 8 mm³/s，两档的路径速度可能相同。' },
-      { label: '16 mm³/s', note: '检查峰值是否继续上升；切片能达到该流量，仍需实物测试才能确认这卷料能否连续出丝。' },
-    ],
+    meaning: '它给切片器设定每秒允许规划的挤出体积。线条越宽、层越厚，同样速度所需的流量越大。需要量超过上限时，切片器会降低走线速度。短路径还可能受加速度和冷却减速影响。',
+    when: '低速出丝正常、只有高速长直线变薄或断线时，先看该处的速度和体积流量。以匹配耗材与喷嘴的预设为起点，用当前材料、喷嘴和打印温度做最大体积速度校准，从较低流量逐步增加，观察线条连续性与层间结合。把上限留在可稳定重复的范围内，并给首次出现缺陷的流量留余量。',
+    experiment: '复制耗材预设并切一个长方盒。在同一层找一段长直线，固定线宽、层高、工艺速度和温度，仅改体积流量上限，检查预览中的速度和体积流量。如果还想隔离自适应的影响，再单独切换该项。切片预览显示的是计划值，熔料能力靠实物验证。',
+    related: 'flowRatio',
+    choices: volumeLimits.map(value => ({
+      label: `${value} mm³/s`,
+      note: volumeObservation(value, initialTargetSpeed, false),
+    })),
   },
   {
     id: 'gap', group: 'support', name: '支撑顶部 Z 距离', english: 'Top Z distance',

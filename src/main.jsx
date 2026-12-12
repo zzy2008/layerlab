@@ -1,15 +1,17 @@
 import { StrictMode, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import { filamentScarfLesson, lessons } from './data/lessons.js';
-import { domainFor, domains, groups, groupsFor } from './data/groups.js';
-import { entries, entryHref, entryKind, groupFor, indexSections, matchReason } from './data/search.js';
+import { domainFor, domains } from './data/groups.js';
+import { entries, entryHref, groupFor, indexSections } from './data/search.js';
 import { Reference } from './components/Reference.jsx';
 import { DetailHeader } from './components/DetailHeader.jsx';
 import { ReadingNav } from './components/ReadingNav.jsx';
+import { RelatedEntry } from './components/RelatedEntry.jsx';
 import { Icon, Brand } from './components/Icon.jsx';
 import { Viewer } from './components/Viewer.jsx';
 import { Directory, directoryEntriesFor } from './components/Directory.jsx';
 import { Search } from './components/Search.jsx';
+import { Index } from './components/Index.jsx';
 import { SliceComparison } from './components/SliceComparison.jsx';
 import { FolioLink } from '@/components/folio';
 import { Components } from './components/Components.jsx';
@@ -30,6 +32,8 @@ function subscribe(notify) {
 const getHash = () => location.hash;
 const entryByHref = new Map(entries.map(entry => [entryHref(entry), entry]));
 entryByHref.set('#reference/' + filamentScarfLesson.id, filamentScarfLesson);
+const filterDraftPrefix = 'layerlab:index:';
+const demoCount = entries.filter(entry => entry.choices).length;
 
 function followHere(event) {
   if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
@@ -37,15 +41,25 @@ function followHere(event) {
   return true;
 }
 
-function pushDetail(href, reading) {
+function pushRoute(href, state) {
   if (href === getHash()) return;
-  history.pushState({ reading }, '', href);
+  history.pushState(state, '', href);
   window.dispatchEvent(new Event('layerlab:navigate'));
 }
 
 function decoded(text) {
   try { return decodeURIComponent(text); } catch { return text; }
 }
+
+function restoredList(state) {
+  if (!state?.filterId) return state?.list;
+  try {
+    const query = sessionStorage.getItem(state.filterId);
+    if (query !== null) return { ...state.list, query };
+  } catch { /* Session storage can be disabled for local files. */ }
+  return state.list;
+}
+
 function Navigation({home, activeDomain, index, openGuide}) {
   return <nav className="navigation" aria-label="主导航">
     <a aria-current={home ? 'page':undefined} href="#home"><Icon name="overview"/>设置总览</a>
@@ -55,7 +69,7 @@ function Navigation({home, activeDomain, index, openGuide}) {
     <button onClick={openGuide}><Icon name="book"/>使用指南</button>
   </nav>;
 }
-function Home({ restored, onOpenEntry }) {
+function Home({ restored, onOpenEntry, onSaveList, jumpDomain }) {
   const [query,setQuery] = useState(restored?.query ?? '');
   const [demoOpen,setDemoOpen] = useState(restored?.demoOpen ?? false);
   const [expanded,setExpanded] = useState(restored?.expanded ?? []);
@@ -67,19 +81,19 @@ function Home({ restored, onOpenEntry }) {
   return <>
     <section className="home-hero" aria-labelledby="home-title">
       <div className="hero-copy">
-        <p className="hero-product">Bambu Studio</p>
         <h1 id="home-title">切片设置手册</h1>
-        <p className="hero-lede">按 Studio 里的位置查温度、层高和支撑。</p>
+        <p className="hero-lede">Bambu Studio · {entries.length} 项参数 · {demoCount} 个交互演示</p>
       </div>
       <div className="hero-search">
         <Search value={query} onChange={setQuery} suggestions initialActive={restored?.suggestions}
           onOpenSuggestion={(event, entry, items) => openEntry(event, entry, {
-            items, scopeLabel: '搜索建议 · ' + query.trim(), returnLabel: '返回搜索建议',
-          }, true)} placeholder="搜索参数，例如「层高」"/>
+            items, scopeLabel: '搜索结果 · ' + query.trim(), returnLabel: '返回搜索建议',
+          }, true)} onOpenResults={() => onSaveList({ query, expanded, demoOpen, suggestions: Boolean(query.trim()), focus: 'home-search' })}
+          placeholder="搜索名称、别名或配置键"/>
         <FolioLink className="home-index" href="#index">全部 {entries.length} 项参数</FolioLink>
       </div>
     </section>
-    <Directory expanded={expanded} onOpenEntry={openEntry}
+    <Directory jumpDomain={jumpDomain} expanded={expanded} onOpenEntry={openEntry}
       onExpand={(id, open) => setExpanded(current => open ? [...current, id] : current.filter(item => item !== id))}>
       <details className="home-demo" open={demoOpen} onToggle={event => setDemoOpen(event.currentTarget.open)}>
         <summary><Icon name="cube"/>层高交互演示<Icon name="next"/></summary>
@@ -93,57 +107,18 @@ function Home({ restored, onOpenEntry }) {
     </Directory>
   </>;
 }
-function Index({group, domain, query, restored, onOpenEntry}) {
-  const [term,setTerm] = useState(restored?.query ?? query);
-  const title = group?.name || domain?.name || '参数索引';
-  const visibleGroups = group ? [group] : domain ? groupsFor(domain.id) : groups;
-  const scope = group || domain;
-  const sections = indexSections(term, group, domain);
-  const results = sections.flatMap(([, items]) => items);
-  return <section className="page">
-    <div className="crumb"><a href="#home">设置总览</a> / {group && <><a href={'#'+domain.id}>{domain.name}</a> / </>}{title}</div>
-    <h1>{title}</h1>
-    <p className="lede">{scope?.brief || '按软件名称、常见别名或配置键查找设置。'}</p>
-    <Search value={term} onChange={setTerm} placeholder={scope ? '搜索'+title+'中的参数' : '搜索全部 '+entries.length+' 项参数'}/>
-    {!group && <nav className="topic-links" aria-label={domain ? '进入分组' : '按面板浏览'}>
-      {domain ? visibleGroups.map(g => <a key={g.id} href={'#group/'+g.id}>{g.name}</a>)
-        : domains.map(d => <a key={d.id} href={'#'+d.id}>{d.name}</a>)}
-    </nav>}
-    <p className="result-count" role="status">{term.trim() ? '找到' : '收录'} {results.length} 项参数</p>
-    <div className="results">{sections.map(([key, found]) => {
-      const heading = group ? key : groupFor(key).parent;
-      return <section key={key}><h2>{domain && !group
-        ? <a className="group-title" href={'#group/'+key}>{heading}<Icon name="next"/></a>
-        : heading}</h2>{found.map(entry => {
-        const reason = matchReason(term,entry.id);
-        return <a className="result" key={entry.id} href={entryHref(entry)} data-reading-focus={entry.id}
-          onClick={event => onOpenEntry(event, entry, {
-            items: results,
-            scopeLabel: term.trim() ? title + ' · ' + term.trim() : title,
-            returnLabel: '返回' + title,
-          }, { query: term })}>
-          <div><strong>{entry.name}</strong><code>{entry.keys[0]}</code>{reason && <p className="reason">{reason}</p>}</div>
-          <small className="entry-kind">{entryKind(entry)}</small><Icon name="next"/>
-        </a>;
-      })}</section>;
-    })}</div>
-    {!results.length && <div className="empty">当前范围内没有匹配项。{scope && <a className="text-link" href={'#index/'+encodeURIComponent(term.trim())}>在全部参数中搜索</a>}</div>}
-  </section>;
-}
 function Lesson({lesson, reading}) {
-  const related = lesson.related && entries.find(entry => entry.id === lesson.related);
   return <article className="page detail lesson">
     <DetailHeader entry={lesson} reading={reading}/>
     <div className="lesson-grid"><div className="lesson-intro"><h2>这个设置管什么</h2><p>{lesson.meaning}</p></div>
       <Viewer lesson={lesson}/>
       <div className="lesson-text"><section><h2>什么时候值得调</h2><p>{lesson.when}</p></section>
         <section><h2>回到 Studio 试一试</h2><p>{lesson.experiment}</p></section>
-        <div className="keys">配置键 {lesson.keys.map(k=><code key={k}>{k}</code>)}</div>
       </div>
     </div>
     <SliceComparison id={lesson.id}/>
-    {related && <div className="chips"><a href={entryHref(related)}
-      onClick={event => reading.onNavigate(event, related)}>关联演示 · {related.name}</a></div>}
+    <div className="keys">配置键 {lesson.keys.map(k=><code key={k}>{k}</code>)}</div>
+    <RelatedEntry id={lesson.related} onNavigate={reading.onNavigate}/>
     <ReadingNav {...reading}/>
   </article>;
 }
@@ -153,8 +128,9 @@ function Guide({element}) {
     if(e.clientX<bounds.left||e.clientX>bounds.right||e.clientY<bounds.top||e.clientY>bounds.bottom)e.currentTarget.close();
   }}}>
     <div className="section-bar"><h2 id="guide-title">使用指南</h2><button className="plain-icon" aria-label="关闭指南" onClick={()=>element.current.close()}><Icon name="close"/></button></div>
-    <h3>找到软件里的选项</h3><p>在目录中选择耗材或工艺分组，也可以直接搜索“层高”、Layer height 或 layer_height。在电脑上按 / 可聚焦搜索。输入“拉丝”或“支撑难拆”，可以查看相关设置与判断线索。</p>
-    <h3>在同一视角切换典型值</h3><p>拖动旋转模型，点加减按钮缩放，再点档位比较同一处细节。在电脑上可用滚轮缩放，或聚焦模型后用方向键旋转、加减键缩放、Home 键复位。层纹经过放大以方便观察。</p>
+    <h3>找到软件里的选项</h3><p>在目录中选择耗材或工艺分组，也可以直接搜索“层高”、Layer height 或 layer_height。在电脑上按 / 可聚焦搜索。可以在参数索引输入 Studio 中看到的名称或复制配置键。输入“拉丝”或“支撑难拆”，可以查看相关设置与判断线索。</p>
+    <h3>连续查阅参数</h3><p>用「上一项」和「下一项」沿当前目录或搜索结果的顺序查阅。点「返回」回到原来的列表与入口。</p>
+    <h3>在同一视角切换典型值</h3><p>拖动旋转模型，点加减按钮缩放，再点档位比较同一处细节。在电脑上点选演示画布后可用滚轮缩放，也可用方向键旋转、加减键缩放、Home 键复位。层纹经过放大以方便观察。</p>
     <h3>回到切片软件验证</h3><p>选择匹配的设备、耗材和打印板预设，一次调整一项，重新切片，比较路径、耗时和用料。</p>
     <p className="sources">中文名称参考 Bambu Studio 2.9.2。<a href="https://github.com/bambulab/BambuStudio/blob/v02.09.02.62/src/libslic3r/PrintConfig.cpp" target="_blank" rel="noreferrer">官方参数定义</a></p>
   </dialog>;
@@ -175,19 +151,48 @@ function App() {
   const main=useRef(null);
   const pendingSearch=useRef(false);
   const previous=useRef(hash);
-  const restored = history.state?.list;
+  const restored = restoredList(history.state);
   const reading = detail ? readingNavigation(detail) : undefined;
+
+  function saveList(list) {
+    const snapshot = { ...list, scroll: window.scrollY };
+    const filterId = history.state?.filterId;
+    history.replaceState({ list: snapshot }, '');
+    if (filterId) {
+      try { sessionStorage.removeItem(filterId); } catch { /* The snapshot is already saved. */ }
+    }
+    return snapshot;
+  }
+
+  function storeIndexFilter(query) {
+    const state = history.state;
+    // One history write per draft keeps fast typing below browser mutation limits.
+    const filterId = state?.filterId ?? filterDraftPrefix + Date.now() + '-' + Math.random().toString(36).slice(2);
+    try {
+      sessionStorage.setItem(filterId, query);
+      if (!state?.filterId) {
+        const ids = Object.keys(sessionStorage).filter(key => key.startsWith(filterDraftPrefix)).sort();
+        for (const expired of ids.slice(0, Math.max(0, ids.length - 50))) sessionStorage.removeItem(expired);
+      }
+    } catch {
+      return false;
+    }
+    if (!state?.filterId) history.replaceState({ filterId }, '');
+    return true;
+  }
+
+  function saveIndexFilter(query) {
+    if (hash === getHash()) saveList({ query });
+  }
 
   function openEntry(event, entry, { items, scopeLabel, returnLabel }, list) {
     if (!followHere(event)) return;
-    // Update the existing list entry so Back and Forward share the same snapshot.
-    history.replaceState({ list: {
-      ...list, focus: event.currentTarget.dataset.readingFocus, scroll: window.scrollY,
-    } }, '');
-    pushDetail(entryHref(entry), {
-      order: items.map(entryHref), scopeLabel, returnLabel,
+    // Keep a copy in the reading state in case the browser discards the originating page.
+    const source = saveList({ ...list, focus: event.currentTarget.dataset.readingFocus });
+    pushRoute(entryHref(entry), { reading: {
+      order: items.map(entryHref), scopeLabel, returnLabel, source,
       returnHref: hash || '#home', depth: 1,
-    });
+    } });
   }
 
   function readingNavigation(entry) {
@@ -212,12 +217,20 @@ function App() {
       onNavigate(event, target) {
         const targetHref = entryHref(target);
         if (order.includes(targetHref) && followHere(event)) {
-          pushDetail(targetHref, { ...context, depth: depth ? depth + 1 : 0 });
+          pushRoute(targetHref, { reading: { ...context, depth: depth ? depth + 1 : 0 } });
         }
       },
       onReturn(event) {
         // A direct link has no originating list in history. Let its group link navigate normally.
-        if (depth && followHere(event)) history.go(-depth);
+        if (!depth || !followHere(event)) return;
+        const navigation = window.navigation;
+        const current = navigation?.currentEntry;
+        // Local files can lack navigation entries. Use the saved list for long walks there.
+        const canGoBack = current
+          ? navigation.entries().some(item => item.index === current.index - depth)
+          : depth < Math.min(history.length, 30);
+        if (canGoBack) history.go(-depth);
+        else pushRoute(returnHref, { list: context.source });
       },
     };
   }
@@ -232,7 +245,7 @@ function App() {
     document.title=(lesson?.name || reference?.name || group?.name || domain?.name || (index?'参数索引':components?'组件样册':'Bambu Studio 设置手册'))+' · LayerLab';
     const changed = previous.current !== hash;
     previous.current = hash;
-    if ((home || index) && restored) {
+    if ((home || index) && restored?.focus) {
       const link = main.current.querySelector('[data-reading-focus="' + CSS.escape(restored.focus) + '"]');
       (link ?? main.current).focus({ preventScroll: true });
       window.scrollTo({ top: restored.scroll, behavior: 'instant' });
@@ -251,7 +264,7 @@ function App() {
   },[hash,home,index,lesson,reference,group,domain,components]);
   useEffect(()=>{
     function shortcut(e){
-      if(e.key!=='/'||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea')||guide.current.open)return;
+      if(e.key!=='/'||e.isComposing||e.ctrlKey||e.altKey||e.metaKey||e.target.matches('input,textarea,[contenteditable]')||guide.current.open)return;
       e.preventDefault();
       if (/^#(lesson|reference)\//.test(location.hash)) {
         pendingSearch.current = true;
@@ -263,9 +276,9 @@ function App() {
     document.addEventListener('keydown',shortcut);return()=>document.removeEventListener('keydown',shortcut);
   },[]);
   return <><a className="skip" href="#content" onClick={e=>{e.preventDefault();main.current.focus()}}>跳到内容</a>
-    <header><div className="header-inner"><Brand/>
+    <header className="site-header"><div className="header-inner"><Brand/>
       <Navigation index={index} home={home} activeDomain={activeDomain} openGuide={()=>guide.current.showModal()}/><ThemeSwitch/></div></header>
-    <main ref={main} id="content" tabIndex={-1}>{home ? <Home restored={restored} onOpenEntry={openEntry}/> : components ? <Components/> : lesson ? <Lesson key={lesson.id} lesson={lesson} reading={reading}/> : reference ? <Reference entry={reference} reading={reading}/> : <Index key={hash} group={group} domain={domain} query={index&&view==='index'?decoded(raw):''} restored={restored} onOpenEntry={openEntry}/>}</main>
+    <main ref={main} id="content" tabIndex={-1}>{home ? <Home jumpDomain={hash.startsWith('#home-') ? hash.slice(6) : undefined} restored={restored} onOpenEntry={openEntry} onSaveList={saveList}/> : components ? <Components/> : lesson ? <Lesson key={lesson.id} lesson={lesson} reading={reading}/> : reference ? <Reference entry={reference} reading={reading}/> : <Index key={hash} group={group} domain={domain} query={index&&view==='index'?decoded(raw):''} restored={restored} onOpenEntry={openEntry} onFilterChange={storeIndexFilter} onSaveFilter={saveIndexFilter}/>}</main>
     <footer><Brand/><span>Bambu Studio 设置手册 · 界面参考 2.9.2</span><FolioLink href="#components">组件样册</FolioLink></footer>
     <Guide element={guide}/>
   </>;

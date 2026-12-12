@@ -5,9 +5,9 @@ export const parameterDetails = [
     keys: ['filament_flow_ratio'], aliases: ['挤出倍率', '顶面有缝', '出丝量'],
     path: ['耗材丝设置', '耗材丝', '基础信息', '流量比例'],
     meaning: '同一条走线，挤出机要送多少丝？流量比例给计划挤出的材料量乘一个系数。例如从 1.00 改到 0.98，相同路径的计划挤出量约减少 2%。',
-    condition: '影响使用这份耗材预设的挤出路径。先确认喷嘴通畅、耗材干燥；如果只有高速段缺料，先检查体积速度上限。',
-    tradeoff: '比例偏小时，顶面相邻线之间可能露缝；偏大时，多余塑料可能被喷嘴推成凸棱。用墙层数补强外壳与这里调整送丝量，是两种不同的操作。',
-    experiment: '运行 Studio 的耗材流量校准，或用同一卷料打印两片相同的平顶小样。固定温度、线宽和速度，在相同侧光下观察中间区域的缝与凸棱，避开边缘和接缝。',
+    condition: '在使用这份耗材预设的挤出路径上生效。先确认喷嘴通畅、耗材干燥。如果低速平顶仍普遍露缝或起棱，检查流量比例；如果缺料集中在高速长线，先检查最大体积速度。',
+    tradeoff: '比例偏小时，顶面相邻线之间可能露缝。比例偏大时，多余塑料可能被喷嘴推成凸棱。确定低速下的送丝量后，再用高速试片验证材料能稳定供料的范围。',
+    experiment: '从匹配材料的预设出发，在常用打印温度运行 Studio 的流量比例校准。手动校准时，在同一方向的侧光下比较试片中央，选线间闭合且凸棱少的一档。避开边缘和接缝，保存校准值到这卷料的预设，再用原模型复核。',
     related: 'volume',
   },
   {
@@ -28,7 +28,7 @@ export const parameterDetails = [
     condition: '软件用它做耗材统计。数值取自当前材料的数据表；同属 PLA 的普通丝和填充复合丝也可能有不同密度。',
     tradeoff: '同样的路径下，把密度填大，估算克数会增加。要让模型内部实际多铺一些材料，应查看填充密度；要校准每条线的挤出量，应查看流量比例。',
     experiment: '复制耗材预设，保留同一个模型和全部工艺参数。仅更改密度后重新切片，把预计用丝长度与重量并排看，再恢复材料数据表的数值。',
-    related: 'density',
+    related: 'filamentPrice',
   },
   {
     id: 'initialFan', group: 'cooling', name: '起始层风扇', english: 'Initial layer fan',
@@ -88,7 +88,7 @@ export const parameterDetails = [
     condition: '实际底壳厚度还受首层高度、底部壳体厚度要求和模型局部厚度影响。很薄的片本来就可能全部实心。',
     tradeoff: '增加层数能加厚底板，也会增加实心走线和用料。它主要影响底壳；侧壁容易被捏扁时，要另外查看墙层数。',
     experiment: '切同一个开口浅盒，保持层高及底部壳体厚度要求一致。用预览滑块从底面逐层上移，记下第一次出现稀疏填充的层号。',
-    related: 'top',
+    related: 'bottomThickness',
   },
   {
     id: 'bridgeSpeed', group: 'speed', name: '桥接速度', english: 'Bridge speed',
@@ -98,7 +98,7 @@ export const parameterDetails = [
     condition: '先在“线型”预览里确认目标线确实属于桥接或完全悬空的墙。只有局部伸出一点的斜坡可能走的是另一档悬垂速度。',
     tradeoff: '走得太快可能拉断或挂不住另一端；走得太慢也可能让熔融细丝有更多时间下垂。合适速度取决于跨度、材料、温度和冷却。',
     experiment: '选一个两端支撑、中间有短跨度的小桥。固定桥接流量、风量和模型方向，只改速度；先看速度预览，再用同一角度对比试件底面的下垂与断线。',
-    related: 'fan',
+    related: 'bridgeFlow',
   },
   {
     id: 'infillSpeed', group: 'speed', name: '稀疏填充速度', english: 'Sparse infill speed',

@@ -8,9 +8,14 @@ export function DetailHeader({ entry, reading }) {
       <Icon name="back"/>{reading.returnLabel}
     </a>
     <div className="detail-heading">
-      <h1>{entry.name}</h1>
-      <p className="detail-english" lang="en">{entry.english}</p>
-      <p className="detail-path"><span>Bambu Studio</span> {entry.path.join(' › ')}</p>
+      <div>
+        <h1>{entry.name}</h1>
+        <p className="detail-english" lang="en">{entry.english}</p>
+      </div>
+      <p className="detail-path">
+        <strong>Bambu Studio</strong>
+        {entry.path.map((level, index) => <span key={index}>{index > 0 ? ' › ' : ' '}{level}</span>)}
+      </p>
     </div>
     <ReadingNav {...reading} compact/>
   </>;
