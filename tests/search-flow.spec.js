@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { matchReason, searchLessons, symptomTerms } from '../src/data/search.js';
 
 const search = page => page.getByRole('searchbox');
 const suggestions = page => page.locator('.suggestions a[data-reading-focus]');
@@ -27,6 +28,31 @@ test('配置键和别名精确命中优先，短材料名与标点没有伪匹�
   await search(page).press('Enter');
   await expect(results(page)).toHaveCount(1);
   await expect(results(page).first().locator('code')).toHaveText('nozzle_temperature_initial_layer');
+});
+
+test('首页现象入口打开带排查描述的结果，并保留详情来源', async ({ page }) => {
+  const symptoms = page.getByRole('navigation', { name: '按现象查找', exact: true });
+  const resultFor = entry => page.getByRole('link', { name: entry.name, exact: true });
+  await page.goto('/');
+  await expect(symptoms.getByRole('link')).toHaveCount(6);
+
+  for (const term of symptomTerms) {
+    await symptoms.getByRole('link', { name: term, exact: true }).click();
+    await expect(search(page)).toHaveValue(term);
+    const entry = searchLessons(term).find(item => matchReason(term, item.id));
+    await expect(resultFor(entry).getByText(matchReason(term, entry.id), { exact: true })).toBeVisible();
+    await page.goBack();
+  }
+
+  const [term] = symptomTerms;
+  await symptoms.getByRole('link', { name: term, exact: true }).click();
+  const entry = searchLessons(term).find(item => matchReason(term, item.id));
+  const origin = resultFor(entry);
+  await origin.click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(entry.name);
+  await returnTo(page, '返回参数索引').click();
+  await expect(search(page)).toHaveValue(term);
+  await expect(origin).toBeFocused();
 });
 
 test('首页建议沿完整结果顺序查阅，全部结果和原入口可用前进后退恢复', async ({ page }) => {

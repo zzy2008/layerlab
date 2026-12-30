@@ -1,0 +1,21 @@
+.directory-count-roll {
+  display: inline-block;
+  position: relative;
+  line-height: 1;
+}
+
+.directory-count-roll-animation {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .directory-count-roll-animation.mo-cr.is-on {
+    display: inline-flex;
+    position: absolute;
+    inset: 0;
+  }
+
+  .directory-count-roll:has(.mo-cr.is-on) .directory-count-roll-value {
+    opacity: 0;
+  }
+}

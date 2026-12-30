@@ -17,7 +17,9 @@ import { FolioLink } from '@/components/folio';
 import { Components } from './components/Components.jsx';
 import { ThemeSwitch } from './components/ThemeSwitch.jsx';
 import './components/folio/theme.css';
+import './motion/motion.css';
 import './styles.css';
+import { refresh as refreshMotion } from './motion/motion.js';
 
 function subscribe(notify) {
   window.addEventListener('hashchange', notify);
@@ -34,6 +36,7 @@ const entryByHref = new Map(entries.map(entry => [entryHref(entry), entry]));
 entryByHref.set('#reference/' + filamentScarfLesson.id, filamentScarfLesson);
 const filterDraftPrefix = 'layerlab:index:';
 const demoCount = entries.filter(entry => entry.choices).length;
+let initialHomeMotion = true;
 
 function followHere(event) {
   if (event.defaultPrevented || event.button !== 0 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return false;
@@ -66,13 +69,19 @@ function Navigation({home, activeDomain, index, openGuide}) {
     {domains.map(domain => <a key={domain.id} aria-label={domain.name} aria-current={activeDomain === domain.id ? 'location' : undefined} href={'#'+domain.id}>
       <Icon name={domain.icon}/>{domain.shortName}</a>)}
     <a aria-current={index && !activeDomain ? 'page':undefined} href="#index"><Icon name="index"/>参数索引</a>
-    <button onClick={openGuide}><Icon name="book"/>使用指南</button>
+    <button type="button" aria-haspopup="dialog" onClick={openGuide}><Icon name="book"/>使用指南</button>
   </nav>;
 }
 function Home({ restored, onOpenEntry, onSaveList, jumpDomain }) {
   const [query,setQuery] = useState(restored?.query ?? '');
   const [demoOpen,setDemoOpen] = useState(restored?.demoOpen ?? false);
   const [expanded,setExpanded] = useState(restored?.expanded ?? []);
+  const animateEntrance = useRef(initialHomeMotion);
+  useEffect(() => {
+    if (!initialHomeMotion) return;
+    initialHomeMotion = false;
+    refreshMotion();
+  }, []);
   const layer = lessons.find(lesson => lesson.id === 'layer');
   const layerGroup = groupFor(layer.group);
   function openEntry(event, entry, scope, suggestions = false) {
@@ -80,17 +89,20 @@ function Home({ restored, onOpenEntry, onSaveList, jumpDomain }) {
   }
   return <>
     <section className="home-hero" aria-labelledby="home-title">
-      <div className="hero-copy">
-        <h1 id="home-title">切片设置手册</h1>
-        <p className="hero-lede">Bambu Studio · {entries.length} 项参数 · {demoCount} 个交互演示</p>
+      <div className="hero hero-copy" data-enter={animateEntrance.current ? '' : 'off'}>
+        <h1 id="home-title" data-enter-whole>切片设置手册</h1>
+        <p className="hero-lede">
+          <span lang="en">Bambu Studio</span>
+          <FolioLink className="home-index" href="#index" aria-label={`查看全部 ${entries.length} 项参数`}><b>{entries.length}</b> 项参数</FolioLink>
+          <span><b>{demoCount}</b> 个交互演示</span>
+        </p>
       </div>
       <div className="hero-search">
         <Search value={query} onChange={setQuery} suggestions initialActive={restored?.suggestions}
           onOpenSuggestion={(event, entry, items) => openEntry(event, entry, {
             items, scopeLabel: '搜索结果 · ' + query.trim(), returnLabel: '返回搜索建议',
           }, true)} onOpenResults={() => onSaveList({ query, expanded, demoOpen, suggestions: Boolean(query.trim()), focus: 'home-search' })}
-          placeholder="搜索名称、别名或配置键"/>
-        <FolioLink className="home-index" href="#index">全部 {entries.length} 项参数</FolioLink>
+          placeholder="参数名、配置键或打印现象"/>
       </div>
     </section>
     <Directory jumpDomain={jumpDomain} expanded={expanded} onOpenEntry={openEntry}
@@ -127,7 +139,7 @@ function Guide({element}) {
     const bounds=e.currentTarget.getBoundingClientRect();
     if(e.clientX<bounds.left||e.clientX>bounds.right||e.clientY<bounds.top||e.clientY>bounds.bottom)e.currentTarget.close();
   }}}>
-    <div className="section-bar"><h2 id="guide-title">使用指南</h2><button className="plain-icon" aria-label="关闭指南" onClick={()=>element.current.close()}><Icon name="close"/></button></div>
+    <div className="section-bar"><h2 id="guide-title">使用指南</h2><button type="button" className="plain-icon" aria-label="关闭指南" onClick={()=>element.current.close()}><Icon name="close"/></button></div>
     <h3>找到软件里的选项</h3><p>在目录中选择耗材或工艺分组，也可以直接搜索“层高”、Layer height 或 layer_height。在电脑上按 / 可聚焦搜索。可以在参数索引输入 Studio 中看到的名称或复制配置键。输入“拉丝”或“支撑难拆”，可以查看相关设置与判断线索。</p>
     <h3>连续查阅参数</h3><p>用「上一项」和「下一项」沿当前目录或搜索结果的顺序查阅。点「返回」回到原来的列表与入口。</p>
     <h3>在同一视角切换典型值</h3><p>拖动旋转模型，点加减按钮缩放，再点档位比较同一处细节。在电脑上点选演示画布后可用滚轮缩放，也可用方向键旋转、加减键缩放、Home 键复位。层纹经过放大以方便观察。</p>
@@ -276,10 +288,13 @@ function App() {
     document.addEventListener('keydown',shortcut);return()=>document.removeEventListener('keydown',shortcut);
   },[]);
   return <><a className="skip" href="#content" onClick={e=>{e.preventDefault();main.current.focus()}}>跳到内容</a>
-    <header className="site-header"><div className="header-inner"><Brand/>
+    <header className="site-header"><div className="wrap header-inner"><Brand/>
       <Navigation index={index} home={home} activeDomain={activeDomain} openGuide={()=>guide.current.showModal()}/><ThemeSwitch/></div></header>
-    <main ref={main} id="content" tabIndex={-1}>{home ? <Home jumpDomain={hash.startsWith('#home-') ? hash.slice(6) : undefined} restored={restored} onOpenEntry={openEntry} onSaveList={saveList}/> : components ? <Components/> : lesson ? <Lesson key={lesson.id} lesson={lesson} reading={reading}/> : reference ? <Reference entry={reference} reading={reading}/> : <Index key={hash} group={group} domain={domain} query={index&&view==='index'?decoded(raw):''} restored={restored} onOpenEntry={openEntry} onFilterChange={storeIndexFilter} onSaveFilter={saveIndexFilter}/>}</main>
-    <footer><Brand/><span>Bambu Studio 设置手册 · 界面参考 2.9.2</span><FolioLink href="#components">组件样册</FolioLink></footer>
+    <main ref={main} id="content" className="wrap" tabIndex={-1}>{home ? <Home jumpDomain={hash.startsWith('#home-') ? hash.slice(6) : undefined} restored={restored} onOpenEntry={openEntry} onSaveList={saveList}/> : components ? <Components/> : lesson ? <Lesson key={lesson.id} lesson={lesson} reading={reading}/> : reference ? <Reference entry={reference} reading={reading}/> : <Index key={hash} group={group} domain={domain} query={index&&view==='index'?decoded(raw):''} restored={restored} onOpenEntry={openEntry} onFilterChange={storeIndexFilter} onSaveFilter={saveIndexFilter}/>}</main>
+    <footer className="site-footer"><div className="wrap footer-inner"><Brand/>
+      <p>Bambu Studio 设置手册 <span aria-hidden="true">·</span> 界面参考 2.9.2</p>
+      <FolioLink href="#components">组件样册</FolioLink>
+    </div></footer>
     <Guide element={guide}/>
   </>;
 }

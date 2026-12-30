@@ -1,38 +1,38 @@
 .domain-mark {
-  --mark-line: #222d42;
-  --mark-faint-line: #4e657f;
-  --mark-ivory: #fff1d4;
-  --mark-metal: #ba9273;
-  --mark-hub: #eac7a0;
-  --mark-orange: #f47734;
-  --mark-orange-dark: #bd4727;
-  --mark-orange-light: #ffad60;
-  --mark-blue: #769cff;
-  --mark-blue-wall: #345fdb;
-  --mark-infill: #c9e0ff;
-  --mark-perimeter: #edf4ff;
-  --mark-nozzle: #b4c6de;
+  --mark-line: #454038;
+  --mark-faint-line: #68716a;
+  --mark-ivory: #f0e1ca;
+  --mark-metal: #ae9984;
+  --mark-hub: #e3c3a1;
+  --mark-orange: #ce8d5c;
+  --mark-orange-dark: #9a5938;
+  --mark-orange-light: #e8ad7e;
+  --mark-layer-face: #a8b9a2;
+  --mark-layer-wall: #617b69;
+  --mark-infill: #dce3cd;
+  --mark-perimeter: #f2ebdb;
+  --mark-nozzle: #c5c7b8;
   display: block;
   stroke: var(--mark-line);
   stroke-linecap: round;
   stroke-linejoin: round;
-  stroke-width: 1.45;
+  stroke-width: 1.2;
 }
 
 :root[data-theme="dark"] .domain-mark {
-  --mark-line: #182239;
-  --mark-faint-line: #7a94ba;
-  --mark-ivory: #f2cb9b;
-  --mark-metal: #b08975;
-  --mark-hub: #d9a36d;
-  --mark-orange: #ff904e;
-  --mark-orange-dark: #c85132;
-  --mark-orange-light: #ffbe75;
-  --mark-blue: #80a4ff;
-  --mark-blue-wall: #496de2;
-  --mark-infill: #d3e5ff;
-  --mark-perimeter: #f0f6ff;
-  --mark-nozzle: #becce6;
+  --mark-line: #242924;
+  --mark-faint-line: #7f8776;
+  --mark-ivory: #dbbd97;
+  --mark-metal: #a18872;
+  --mark-hub: #c99c78;
+  --mark-orange: #d08b5c;
+  --mark-orange-dark: #a26445;
+  --mark-orange-light: #e8ac77;
+  --mark-layer-face: #9aaa91;
+  --mark-layer-wall: #667f69;
+  --mark-infill: #d0dbc0;
+  --mark-perimeter: #ede5d0;
+  --mark-nozzle: #b7beaa;
 }
 
 .domain-mark__flange { fill: var(--mark-ivory); }
@@ -45,15 +45,15 @@
 .domain-mark__rim { fill: none; stroke-width: .65; }
 .domain-mark__cutout { stroke-width: .85; }
 .domain-mark__winding { fill: none; stroke: var(--mark-orange-dark); stroke-width: .95; }
-.domain-mark__edge-highlight { fill: none; stroke: #fff9eb; stroke-width: .95; }
+.domain-mark__edge-highlight { fill: none; stroke: var(--mark-perimeter); stroke-width: .95; }
 .domain-mark__filament { fill: none; transform-origin: 47px 82px; }
 .domain-mark__filament-outline { stroke-width: 2.7; }
 .domain-mark__filament-core { stroke: var(--mark-orange); stroke-width: 1.35; }
 
-.domain-mark__layer-face { fill: var(--mark-blue); }
-.domain-mark__layer-wall { fill: var(--mark-blue-wall); }
+.domain-mark__layer-face { fill: var(--mark-layer-face); }
+.domain-mark__layer-wall { fill: var(--mark-layer-wall); }
 .domain-mark__layer-seam { fill: none; stroke: var(--mark-infill); stroke-width: .65; opacity: .72; }
-.domain-mark__infill-bed { fill: var(--mark-blue-wall); stroke-width: .75; }
+.domain-mark__infill-bed { fill: var(--mark-layer-wall); stroke-width: .75; }
 .domain-mark__infill { fill: none; stroke: var(--mark-infill); stroke-width: 1.8; }
 .domain-mark__perimeter { fill: none; stroke: var(--mark-perimeter); stroke-width: .95; }
 .domain-mark__nozzle-back { fill: var(--mark-faint-line); }

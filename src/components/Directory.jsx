@@ -1,9 +1,16 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { domains, groups, groupsFor } from '../data/groups.js';
-import { entries, entryHref } from '../data/search.js';
+import { entries, entryHref, symptomTerms } from '../data/search.js';
 import { FoldoutIndex, FolioLink, ParameterRow } from '@/components/folio';
 import { Icon } from './Icon.jsx';
 import { DomainMark } from './DomainMark.jsx';
+import './directory.css';
+import counterRolls from '../motion/counter-rolls/moment.js';
+import { once, still } from '../motion/counter-rolls/lib.js';
+import '../motion/counter-rolls/moment.css';
+import '../motion/counter-rolls/directory-count.css';
+
+let directoryHasMounted = false;
 
 const featuredIds = {
   filament: ['nozzle', 'bed', 'flowRatio', 'volume'],
@@ -66,14 +73,16 @@ function DirectoryColumn({ domain, expanded, onExpand, onOpenEntry, showQuickLin
     <div className="directory-cover">
       <a className="directory-title" href={'#' + domain.id} aria-labelledby={title} aria-describedby={title + '-description'}>
         <div className="directory-cover-copy">
-          <h2 id={title}>{domain.name}</h2>
+          <h2 id={title}>{domain.name}<Icon name="next"/></h2>
           <span className="directory-cover-description" id={title + '-description'}>
-            <span>{totalsByDomain[domain.id]} 项参数</span>
+            <span className="directory-cover-count"><b className="directory-count-roll">
+              <span className="directory-count-roll-value">{totalsByDomain[domain.id]}</span>
+              <span className="directory-count-roll-animation" data-count aria-hidden="true"/>
+            </b> 项参数</span>
             <span className="directory-cover-summary">{descriptions[domain.id]}</span>
           </span>
         </div>
         <DomainMark domain={domain.id} className="directory-mark"/>
-        <Icon name="next"/>
       </a>
     </div>
     {showQuickLinks && <nav className="directory-quick-links" id={'home-links-' + domain.id} aria-label={domain.shortName + '分组直达'}>
@@ -85,8 +94,56 @@ function DirectoryColumn({ domain, expanded, onExpand, onOpenEntry, showQuickLin
   </section>;
 }
 
+function SymptomNavigation() {
+  return <nav className="directory-symptoms" aria-labelledby="directory-symptoms-title">
+    <h2 id="directory-symptoms-title">按现象查找</h2>
+    <ul role="list">
+      {symptomTerms.map(term => <li key={term}>
+        <FolioLink href={'#index/' + encodeURIComponent(term)}>{term}</FolioLink>
+      </li>)}
+    </ul>
+  </nav>;
+}
+
 export function Directory({ children, expanded = [], onExpand, onOpenEntry, jumpDomain }) {
   const [dismissed, setDismissed] = useState(false);
+  const columns = useRef(null);
+  const canAnimate = useRef(!directoryHasMounted);
+
+  useEffect(() => {
+    directoryHasMounted = true;
+    if (!canAnimate.current || still() || document.documentElement.dataset.motion === 'off'
+      || !window.IntersectionObserver || !Element.prototype.animate) return;
+
+    const host = columns.current;
+    const figures = [...host.querySelectorAll('[data-count]')];
+    const duration = 540;
+    const stagger = 60;
+    let finishTimer;
+    for (const figure of figures) {
+      figure.textContent = figure.previousElementSibling.textContent;
+    }
+    const moment = counterRolls(host, { duration, stagger }, {
+      reduced: still,
+      once: (element, start, options) => once(element, () => {
+        if (still()) return;
+        start();
+        finishTimer = setTimeout(clearMoment, duration + 140 + stagger);
+      }, options),
+    });
+
+    function clearMoment() {
+      clearTimeout(finishTimer);
+      moment.destroy?.();
+      for (const figure of figures) {
+        figure.classList.remove('mo-cr', 'is-on');
+        figure.removeAttribute('aria-label');
+        figure.replaceChildren();
+      }
+    }
+    return clearMoment;
+  }, []);
+
   const activeJump = dismissed ? undefined : jumpDomain;
   return <section className="directory" aria-label="设置目录">
     <nav className="directory-nav" aria-label="跳到首页目录分栏">
@@ -94,13 +151,15 @@ export function Directory({ children, expanded = [], onExpand, onOpenEntry, jump
         aria-controls={activeJump === domain.id ? 'home-links-' + domain.id : undefined}
         onClick={() => setDismissed(false)}>{domain.shortName}分组<Icon name="down"/></a>)}
     </nav>
-    <div className="directory-columns">
-      {domains.map(domain => <DirectoryColumn key={domain.id} domain={domain}
-        expanded={expanded} onExpand={onExpand} onOpenEntry={onOpenEntry}
-        showQuickLinks={activeJump === domain.id} onCloseQuickLinks={() => {
-          setDismissed(true);
-          document.getElementById('home-' + domain.id).focus({ preventScroll: true });
-        }}/>)}
+    <div className="directory-columns" ref={columns} data-moment="counter-rolls">
+      {domains.map(domain => <div key={domain.id} className="directory-stack">
+        <DirectoryColumn domain={domain} expanded={expanded} onExpand={onExpand} onOpenEntry={onOpenEntry}
+          showQuickLinks={activeJump === domain.id} onCloseQuickLinks={() => {
+            setDismissed(true);
+            document.getElementById('home-' + domain.id).focus({ preventScroll: true });
+          }}/>
+        {domain.id === 'materials' && <SymptomNavigation/>}
+      </div>)}
     </div>
     {children}
   </section>;

@@ -1,11 +1,12 @@
 .page {
   min-block-size: 70vh;
-  padding-block: clamp(.5rem, 2.5vw, 2rem) clamp(2.5rem, 7vw, 5rem);
+  padding-block: clamp(.75rem, 2.6vw, 2.25rem) clamp(2.5rem, 7vw, 5rem);
 }
 
 .page h1 {
   font-size: clamp(1.85rem, 1.4rem + 1.5vw, 2.75rem);
   line-height: 1.2;
+  letter-spacing: -.032em;
   overflow-wrap: anywhere;
 }
 
@@ -49,9 +50,9 @@
 .catalog-intro {
   display: grid;
   align-items: end;
-  gap: .875rem clamp(2rem, 6vw, 5rem);
+  gap: 1rem clamp(2rem, 6vw, 5rem);
   padding-block-end: 1.25rem;
-  border-block-end: 1px solid var(--folio-rule-strong);
+  border-block-end: 1px solid var(--folio-rule);
 }
 
 .catalog-heading h1 {
@@ -144,9 +145,18 @@
 }
 
 .result-heading {
-  margin-block-end: .125rem;
-  background: var(--catalog-wash);
-  padding-inline: .75rem;
+  position: relative;
+  border-block-start: 1px solid var(--folio-rule-strong);
+  padding-inline: .875rem;
+}
+
+.result-heading::before {
+  content: '';
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline-start: 0;
+  width: 2rem;
+  border-block-start: 2px solid var(--catalog-ink);
 }
 
 .result-heading:has(p) {
@@ -165,8 +175,8 @@
 
 .result-heading p {
   color: var(--folio-muted);
-  font-size: .83rem;
-  line-height: 1.5;
+  font-size: .875rem;
+  line-height: 1.56;
 }
 
 .group-title {
@@ -186,8 +196,8 @@
   grid-template-columns: minmax(0, 1fr) auto;
   gap: .7rem;
   align-items: center;
-  min-block-size: 54px;
-  padding: .625rem .75rem;
+  min-block-size: 58px;
+  padding: .7rem .875rem;
   border-block-end: 1px solid var(--folio-rule);
 }
 
@@ -206,6 +216,7 @@
 }
 
 .result-name strong {
+  font-weight: 620;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
@@ -224,6 +235,7 @@
 .result:is(:hover, :focus-visible) { background: var(--folio-soft); }
 .result:is(:hover, :focus-visible) strong, .result:is(:hover, :focus-visible) > .icon { color: var(--folio-accent); }
 .result:focus-visible { outline-offset: -2px; }
+.result:active { background: var(--catalog-wash); }
 
 .result-summary, .result-path {
   color: var(--folio-muted);
@@ -288,9 +300,11 @@
   .catalog-layout { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (min-width: 1040px) {
-  .result-copy {
-    grid-template-columns: minmax(11rem, .8fr) minmax(0, 1.2fr);
-  }
-  .result-copy :is(code, .result-path) { grid-column: 2; }
+@media (prefers-reduced-motion: no-preference) {
+  .result > .icon { transition: transform var(--m-out) var(--m-ease); }
+  .result:focus-visible > .icon { transform: translateX(2px); }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .result:hover > .icon { transform: translateX(2px); }
 }

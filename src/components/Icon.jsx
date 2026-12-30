@@ -29,9 +29,9 @@ export function Icon({name}) {
 export function Brand() {
   return <a href="#home" className="brand" aria-label="LayerLab 首页">
     <svg className="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="5" fill="var(--folio-accent-fill)"/>
-      <path d="M7 12.5 16 7l9 5.5-9 5.5z" fill="var(--folio-on-accent)"/>
-      <path d="m7 17 9 5.5 9-5.5M7 21.5l9 5.5 9-5.5" fill="none" stroke="var(--folio-on-accent)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/>
+      <rect width="32" height="32" rx="3" fill="var(--folio-accent-fill)"/>
+      <path d="m6 11.5 10-5 10 5-10 5z" fill="var(--folio-on-accent)"/>
+      <path d="m6 16 10 5 10-5m-20 4.5 10 5 10-5" fill="none" stroke="var(--folio-on-accent)" strokeWidth="1.8" strokeLinejoin="round"/>
     </svg>
     <span>LayerLab</span>
   </a>;

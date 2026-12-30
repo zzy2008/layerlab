@@ -42,6 +42,8 @@ const symptoms = [
     volume: '检查缺料位置的体积流量，再排除喷嘴堵塞、耗材送进不畅。',
   }},
 ];
+export const symptomTerms = Object.freeze(symptoms.map(({ terms }) => terms[0]));
+
 function symptomLinks(query) {
   const value = normalize(query);
   return symptoms.find(group => group.terms.some(term => value.includes(term)))?.links || {};

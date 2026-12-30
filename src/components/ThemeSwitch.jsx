@@ -5,7 +5,7 @@ export function ThemeSwitch() {
   const { subscribe, getPreference, setPreference } = window.layerlabTheme;
   const preference = useSyncExternalStore(subscribe, getPreference);
   const icon = { system: 'monitor', light: 'sun', dark: 'moon' }[preference];
-  return <div className="theme-control">
+  return <label className="theme-control">
     <Icon name={icon}/>
     <select className="theme-switch" aria-label="外观主题" value={preference}
       onChange={event => setPreference(event.target.value)}>
@@ -14,5 +14,5 @@ export function ThemeSwitch() {
       <option value="dark">深色</option>
     </select>
     <Icon name="down"/>
-  </div>;
+  </label>;
 }

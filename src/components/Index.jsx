@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { displaySearchKey, entries, entryHref, groupFor, indexSections, matchReason, searchLessons } from '../data/search.js';
+import { displaySearchKey, entryHref, groupFor, indexSections, matchReason, searchLessons } from '../data/search.js';
 import { entrySummary } from '../data/catalogSummaries.js';
 import { Icon } from './Icon.jsx';
 import { Search } from './Search.jsx';
@@ -61,7 +61,7 @@ export function Index({ group, domain, query, restored, onOpenEntry, onFilterCha
       }, { query: term })}/>;
   }
 
-  return <section className="page catalog-page" data-domain={domain?.id}>
+  return <section className="page catalog-page" data-domain={domain?.id ?? group?.domain}>
     <div className="catalog-intro">
       <div className="catalog-heading">
         <div className="crumb"><a href="#home">设置总览</a>{group && <> / <a href={'#' + domain.id}>{domain.name}</a></>}</div>
@@ -75,7 +75,7 @@ export function Index({ group, domain, query, restored, onOpenEntry, onFilterCha
       }} onChange={value => {
         setTerm(value);
         unsavedFilter.current = onFilterChange(value) ? null : value;
-      }} placeholder={scope ? '搜索' + title + '中的参数' : '搜索全部 ' + entries.length + ' 项参数'}/>
+      }} placeholder={scope ? '当前目录的参数名或配置键' : '参数名、配置键或打印现象'}/>
     </div>
 
     <div className="catalog-body">

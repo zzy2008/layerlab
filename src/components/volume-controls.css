@@ -11,7 +11,7 @@
   align-items: center;
   gap: .5rem;
   min-block-size: 44px;
-  padding-inline: .75rem;
+  padding-inline: var(--viewer-gutter);
   font-size: .8125rem;
   color: var(--folio-ink);
   cursor: pointer;
@@ -25,9 +25,8 @@
 }
 
 .volume-results {
-  margin-inline: .75rem;
-  padding-block-start: .55rem;
-  border-block-start: 1px solid var(--folio-rule);
+  margin-inline: var(--viewer-gutter);
+  padding-block: .25rem .35rem;
   font-size: .85rem;
 }
 
@@ -40,4 +39,17 @@
 .volume-results tbody tr[data-active="true"] th { box-shadow: inset 2px 0 var(--folio-accent); }
 .volume-results small { display: block; margin-block-start: .12rem; }
 .volume-controls .model-note { margin: 0; padding-block-end: 0; }
-.volume-controls .model-note a { margin-inline-start: .4em; color: inherit; text-decoration: underline; }
+.volume-controls .model-note a { margin-inline-start: .4em; color: var(--folio-accent); text-decoration: underline; text-underline-offset: .2em; }
+
+.volume-toggle:focus-within input:focus-visible {
+  outline: 2px solid var(--folio-accent);
+  outline-offset: 2px;
+}
+
+.volume-results small {
+  color: var(--folio-muted);
+}
+
+.volume-results thead th {
+  font-weight: 600;
+}

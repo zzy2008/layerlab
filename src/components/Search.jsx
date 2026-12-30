@@ -4,10 +4,11 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Icon } from './Icon.jsx';
 
-export function Search({ value, onChange, onBlur, suggestions=false, initialActive=false, onOpenSuggestion, onOpenResults, placeholder='搜索中文名、英文名或配置键' }) {
+export function Search({ value, onChange, onBlur, suggestions=false, initialActive=false, onOpenSuggestion, onOpenResults, placeholder='中文名、英文名或配置键' }) {
   const [active, setActive] = useState(initialActive);
   const input = useRef(null);
   const panel = useRef(null);
+  const inputId = useId();
   const panelId = useId();
   const show = Boolean(suggestions && active && value.trim());
   const results = show ? searchLessons(value) : [];
@@ -46,8 +47,9 @@ export function Search({ value, onChange, onBlur, suggestions=false, initialActi
   return <form role="search" className="search-wrap" onSubmit={submit}
     onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setActive(false); }}
     onKeyDown={navigateSuggestions}>
-    <div className="search-field"><span className="search-leading"><Icon name="search"/></span>
-      <Input ref={input} type="search" autoComplete="off" aria-label="搜索参数" data-reading-focus="home-search" placeholder={placeholder} value={value}
+    <div className="search-field">
+      <label className="search-leading" htmlFor={inputId}><Icon name="search"/><span>搜索</span></label>
+      <Input id={inputId} ref={input} type="search" autoComplete="off" aria-label="搜索参数" data-reading-focus="home-search" placeholder={placeholder} value={value}
         aria-controls={show ? panelId : undefined}
         onFocus={() => setActive(true)} onClick={() => setActive(true)} onBlur={onBlur}
         onChange={event => { onChange(event.target.value); setActive(true); }}/>

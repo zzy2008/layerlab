@@ -12,10 +12,14 @@ export function DetailHeader({ entry, reading }) {
         <h1>{entry.name}</h1>
         <p className="detail-english" lang="en">{entry.english}</p>
       </div>
-      <p className="detail-path">
-        <strong>Bambu Studio</strong>
-        {entry.path.map((level, index) => <span key={index}>{index > 0 ? ' › ' : ' '}{level}</span>)}
-      </p>
+      <div className="detail-path">
+        <span className="detail-path-app" lang="en">Bambu Studio</span>
+        <ol role="list" aria-label="软件路径">
+          {entry.path.map((level, index) => <li key={index}>
+            {index > 0 && <span aria-hidden="true">›</span>}{level}
+          </li>)}
+        </ol>
+      </div>
     </div>
     <ReadingNav {...reading} compact/>
   </>;

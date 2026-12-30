@@ -26,14 +26,18 @@
 .detail-heading {
   display: grid;
   align-items: end;
-  gap: .5rem 2rem;
-  padding-block: .25rem clamp(.75rem, 2vw, 1.5rem);
+  gap: .85rem 2.5rem;
+  padding-block: .4rem clamp(1rem, 3vw, 2.1rem);
 }
 
 .detail .detail-heading h1 {
-  margin-block: 0 .25rem;
-  font-size: clamp(1.65rem, 1.35rem + 1.25vw, 2.45rem);
-  line-height: 1.15;
+  margin-block: 0 .45rem;
+  font-size: clamp(1.65rem, 1.25rem + 2vw, 3rem);
+  font-weight: 690;
+  letter-spacing: -.035em;
+  line-height: 1.13;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .detail-english,
@@ -43,45 +47,66 @@
 }
 
 .detail-english {
-  font: .8125rem/1.5 var(--mono);
+  font: .8125rem/1.5 var(--folio-type-mono, var(--mono));
 }
 
 .detail-path {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: .1rem .3rem;
+  display: grid;
+  gap: .2rem;
+  min-inline-size: 0;
+  padding-inline-start: .75rem;
+  border-inline-start: 2px solid var(--folio-rule-strong);
   font-size: .8125rem;
   line-height: 1.55;
 }
 
-.detail-path strong {
-  margin-inline-end: .3rem;
+.detail-path-app {
   color: var(--folio-ink);
-  font-weight: 650;
+  font: .75rem/1.5 var(--folio-type-mono, var(--mono));
 }
 
-.detail-path > span {
-  flex: 0 0 auto;
-  max-inline-size: 100%;
+.detail-path ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 .4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detail-path li {
+  min-inline-size: 0;
+}
+
+.detail-path li span {
+  margin-inline-end: .4rem;
+  color: var(--folio-accent);
 }
 
 .detail :is(.lesson-grid, .reference-copy) {
-  margin-block-start: clamp(.875rem, 3vw, 2rem);
+  margin-block-start: clamp(1.125rem, 4vw, 2.75rem);
 }
 
 .reference-copy p, .lesson-intro > p, .lesson-text section > p {
-  max-inline-size: 42rem;
-  line-height: 1.78;
+  max-inline-size: 40rem;
+  line-height: 1.8;
+  text-wrap: pretty;
 }
 
 .reference-copy h2, .lesson-grid h2, .slice-comparison h2 {
-  margin-block-end: .35rem;
-  font-size: clamp(1.03rem, .98rem + .28vw, 1.2rem);
+  margin-block-end: .45rem;
+  font-size: clamp(1.08rem, 1rem + .45vw, 1.4rem);
+  font-weight: 680;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.detail .reading-nav-name {
+  text-wrap: balance;
 }
 
 .reference-copy > p + h2, .lesson-text section + section {
-  margin-block-start: 1.25rem;
+  margin-block-start: 1.6rem;
 }
 
 .keys {
@@ -98,10 +123,9 @@
 
 .keys code {
   min-inline-size: 0;
-  padding: .16rem .35rem;
-  background: var(--folio-soft);
+  padding: .15rem 0;
   color: var(--folio-ink);
-  font: .75rem/1.45 var(--mono);
+  font: .75rem/1.45 var(--folio-type-mono, var(--mono));
   overflow-wrap: anywhere;
 }
 
@@ -114,16 +138,17 @@
 .related-entry a {
   display: inline-flex;
   align-items: center;
-  gap: .55rem;
+  gap: .6rem;
+  max-inline-size: 100%;
   min-block-size: 44px;
   margin-block-start: .55rem;
   color: var(--folio-accent);
   font-size: .875rem;
 }
 
-.related-entry span { color: var(--folio-muted); }
-.related-entry strong { overflow-wrap: anywhere; }
-.related-entry .icon { inline-size: .9rem; block-size: .9rem; }
+.related-entry span { flex: none; color: var(--folio-muted); }
+.related-entry strong { min-inline-size: 0; font-weight: 620; overflow-wrap: anywhere; }
+.related-entry .icon { flex: none; inline-size: .9rem; block-size: .9rem; }
 .related-entry a:hover strong { text-decoration: underline; text-underline-offset: .25em; }
 
 .lesson-grid {
@@ -163,7 +188,7 @@
 
 .slice-pair figure { min-inline-size: 0; margin: 0; }
 .slice-pair figcaption { margin-block-end: .35rem; font-weight: 650; }
-.slice-pair img { display: block; width: 100%; background: #19212c; }
+.slice-pair img { display: block; width: 100%; background: #192522; }
 .slice-pair dl { margin-block: .5rem 0; }
 .slice-pair dl div {
   display: flex;
@@ -186,6 +211,7 @@
 }
 .slice-pair select {
   max-width: 100%;
+  min-width: 0;
   min-block-size: 44px;
   padding-inline: .45rem;
   border: 1px solid var(--folio-rule);
@@ -196,19 +222,13 @@
 
 @media (min-width: 760px) {
   .detail-heading {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 21rem);
-  }
-
-  .detail-path {
-    justify-content: end;
-    justify-self: end;
-    text-align: end;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
   }
 
   .reference-copy {
     display: grid;
     grid-template-columns: minmax(9.5rem, 24%) minmax(0, 1fr);
-    gap: 0 clamp(1.5rem, 4vw, 3.75rem);
+    gap: 0 clamp(1.5rem, 4vw, 3rem);
     align-items: baseline;
   }
 
@@ -221,8 +241,14 @@
     grid-column: 2;
   }
 
+  .reference-copy > p:not(.version),
+  .lesson-intro > p,
+  .lesson-text section > p {
+    max-inline-size: 42rem;
+  }
+
   .reference-copy > :is(h2, p:not(.version)) {
-    padding-block: .55rem .7rem;
+    padding-block: .75rem 1rem;
   }
 
   .reference-copy > .keys, .reference-copy > .version {
@@ -236,10 +262,12 @@
 
   .lesson-grid .viewer { grid-column: 1; grid-row: 1 / 3; }
   .lesson-intro, .lesson-text { grid-column: 2; }
-  .lesson-intro {
-    padding-block-start: .8rem;
-    border-block-start: 1px solid var(--folio-rule-strong);
-  }
-
   .slice-pair { max-inline-size: 57rem; }
+}
+
+@media (max-width: 380px) {
+  .detail-heading {
+    gap: .65rem;
+    padding-block-end: .85rem;
+  }
 }

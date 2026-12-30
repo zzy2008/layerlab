@@ -1,0 +1,397 @@
+.directory {
+  --directory-gap: clamp(12px, 4.8vw, 70px);
+  padding-block-end: clamp(30px, 5vw, 66px);
+}
+
+.directory-nav,
+.directory-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--directory-gap);
+  align-items: start;
+}
+
+.directory-nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  min-height: 44px;
+  color: var(--folio-muted);
+  font-size: .75rem;
+  font-weight: 570;
+}
+
+.directory-nav .icon,
+.directory-quick-links .icon {
+  width: 13px;
+  height: 13px;
+}
+
+.directory-stack, .directory-column { min-width: 0; }
+
+.directory-column { scroll-margin-top: 12px; }
+
+.directory-column:focus { outline-offset: 4px; }
+
+.directory-column[data-domain="materials"] {
+  --cover-ink: var(--material-ink);
+  --cover-wash: var(--material-wash);
+}
+
+.directory-column[data-domain="process"] {
+  --cover-ink: var(--process-ink);
+  --cover-wash: var(--process-wash);
+}
+
+.directory-cover {
+  border-block-start: 1px solid var(--cover-ink);
+}
+
+.directory .directory-title {
+  position: relative;
+  display: flex;
+  align-items: start;
+  min-height: 108px;
+  padding-block: 15px;
+  color: var(--folio-ink);
+}
+
+.directory-cover h2 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: clamp(1.125rem, 5vw, 1.65rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -.02em;
+}
+
+.directory-cover h2 .icon {
+  width: .64em;
+  height: .64em;
+  color: var(--cover-ink);
+}
+
+.directory-cover-description {
+  display: grid;
+  gap: 4px;
+  margin-block-start: 8px;
+  color: var(--folio-muted);
+  font-size: .7rem;
+  line-height: 1.4;
+}
+
+.directory-cover-count {
+  width: max-content;
+  color: var(--cover-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.directory-cover-count b {
+  margin-inline-end: .12em;
+  font-size: 1.24em;
+  font-weight: 670;
+}
+
+.directory-cover-summary { display: none; }
+
+.directory-mark {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-end: 7px;
+  width: clamp(76px, 23vw, 110px);
+  height: auto;
+}
+
+.directory-title:is(:hover, :focus-visible) h2 { color: var(--cover-ink); }
+.directory-title:active { background: var(--cover-wash); }
+
+.directory-group {
+  padding-block: 3px 13px;
+  border-block-start: 1px solid var(--folio-rule);
+}
+
+.directory-group .folio-foldout-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px;
+}
+
+.directory-group-heading {
+  display: flex;
+  align-items: center;
+  gap: clamp(4px, 1vw, 9px);
+  min-width: 0;
+}
+
+.directory-group-heading > .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--cover-ink);
+}
+
+.directory-group-heading h3 {
+  min-width: 0;
+  font-size: clamp(.82rem, 2.45vw, .95rem);
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.directory-group-heading h3 .folio-link {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: inherit;
+  font: inherit;
+  text-decoration: none;
+}
+
+.directory-group-heading .folio-link .icon,
+.directory-group-full,
+.directory-quick-links { display: none; }
+
+.directory-group .folio-parameter-list {
+  display: grid;
+  column-gap: clamp(12px, 2.5vw, 28px);
+}
+
+.directory-group .folio-parameter {
+  min-height: 44px;
+  height: 100%;
+  padding: 6px 2px;
+  gap: 0;
+  border: 0;
+  border-radius: 2px;
+}
+
+.directory-group .folio-parameter-name {
+  font-size: clamp(.82rem, 2.2vw, .95rem);
+  font-weight: 400;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.directory-group .folio-parameter .icon { display: none; }
+
+.directory-group .folio-foldout .folio-foldout-trigger {
+  position: relative;
+  display: inline-flex;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 44px;
+  min-height: 44px;
+  padding: 4px;
+  color: var(--folio-muted);
+  font-size: .72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.directory-group .folio-foldout-trigger .icon { display: none; }
+
+.directory-group .folio-foldout-label {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.directory-nav a:is(:hover, [aria-expanded="true"]),
+.directory-group-heading .folio-link:is(:hover, :focus-visible),
+.directory-group .folio-foldout .folio-foldout-trigger:is(:hover, :focus-visible),
+.directory-group .folio-parameter:is(:hover, :focus-visible) {
+  color: var(--folio-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .24em;
+}
+
+.directory-group .folio-parameter:focus-visible { outline-offset: -2px; }
+
+.directory :is(.folio-parameter, .folio-foldout-trigger, .directory-nav a, .directory-quick-links a):active {
+  background: var(--folio-soft);
+  color: var(--folio-accent);
+}
+
+.directory-symptoms {
+  margin-block-start: clamp(14px, 2.4vw, 30px);
+  padding-block-start: 13px;
+  border-block-start: 1px solid color-mix(in srgb, var(--folio-accent) 28%, var(--folio-rule));
+}
+
+.directory-symptoms h2 {
+  margin-block-end: 4px;
+  color: var(--folio-accent);
+  font-size: clamp(.95rem, 2.6vw, 1.125rem);
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.directory-symptoms ul {
+  display: grid;
+  column-gap: clamp(12px, 2.5vw, 28px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.directory-symptoms .folio-link {
+  display: flex;
+  min-height: 44px;
+  color: var(--folio-ink);
+  font-size: .875rem;
+  font-weight: 400;
+  text-decoration: none;
+}
+
+.directory-symptoms .folio-link > .icon {
+  width: 11px;
+  height: 11px;
+}
+
+.directory-symptoms .folio-link:is(:hover, :focus-visible) {
+  color: var(--folio-accent);
+  text-decoration: underline;
+  text-underline-offset: .24em;
+}
+
+.directory-symptoms .folio-link:active { background: var(--folio-soft); }
+
+.home-demo {
+  --demo-content-width: 700px;
+  border-block-start: 1px solid var(--folio-rule);
+  margin-block-start: clamp(16px, 3vw, 40px);
+}
+
+.home-demo summary {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  gap: 10px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--folio-accent);
+  font-weight: 610;
+}
+
+.home-demo summary::-webkit-details-marker { display: none; }
+.home-demo summary:hover { text-decoration: underline; text-underline-offset: 4px; }
+.home-demo summary .icon:last-child { margin-inline-start: auto; width: 14px; height: 14px; rotate: 90deg; }
+.home-demo[open] summary .icon:last-child { rotate: -90deg; }
+.home-demo .viewer {
+  max-width: var(--demo-content-width);
+  margin: 10px auto;
+}
+
+.home-demo > .folio-link {
+  margin-inline-start: max(0px, calc((100% - var(--demo-content-width)) / 2));
+}
+
+@media (max-width: 759px) {
+  .directory-quick-links {
+    display: grid;
+    margin-block: 0 12px;
+    padding-block: 2px 6px;
+    border-block-start: 1px solid var(--folio-rule);
+  }
+
+  .directory-quick-links :is(a, button) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    min-height: 44px;
+    padding: 4px;
+    color: var(--cover-ink);
+    font-size: .8rem;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+
+  .directory-quick-links button {
+    justify-content: flex-start;
+    color: var(--folio-muted);
+    text-align: start;
+  }
+}
+
+@media (min-width: 560px) {
+  .directory-group .folio-parameter-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 760px) {
+  .directory-symptoms ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  .directory-nav,
+  .directory-group-short,
+  .directory-group .folio-foldout-compact { display: none; }
+
+  .directory .directory-title {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(120px, 35%, 180px);
+    align-items: center;
+    column-gap: 12px;
+    min-height: 150px;
+    padding-block: 12px 16px;
+  }
+
+  .directory-cover h2 {
+    gap: 9px;
+    font-size: clamp(1.75rem, 3.1vw, 2.25rem);
+  }
+
+  .directory-cover-description { gap: 5px; margin-block-start: 11px; font-size: .82rem; }
+  .directory-cover-summary,
+  .directory-group-full { display: block; }
+
+  .directory-mark { position: static; width: 100%; }
+
+  .directory-group { padding-block: 6px 16px; }
+  .directory-group-heading h3 { font-size: 1.0625rem; }
+  .directory-group .folio-parameter-name { font-size: clamp(.9rem, 1.3vw, 1rem); }
+  .directory-group-heading > .icon { width: 17px; height: 17px; }
+
+  .directory-group .folio-foldout .folio-foldout-trigger {
+    justify-content: end;
+    width: auto;
+    min-width: 44px;
+    padding-inline: 8px 4px;
+    gap: 3px;
+    font-size: .77rem;
+  }
+
+  .directory-group .folio-foldout-label {
+    position: static;
+    opacity: 1;
+    overflow: visible;
+  }
+
+  .directory-group .folio-foldout-trigger .icon {
+    display: block;
+    width: 12px;
+    height: 12px;
+  }
+}
+
+@media (560px <= width <= 900px) {
+  .directory-group .folio-parameter-list,
+  .directory-symptoms ul {
+    column-gap: 8px;
+  }
+
+  .directory-group .folio-parameter {
+    padding-inline: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .directory-title h2, .directory-title h2 .icon { transition: color 160ms ease-out, translate 160ms ease-out; }
+  .directory-title:is(:hover, :focus-visible) h2 .icon { translate: 2px; }
+  .home-demo summary .icon:last-child { transition: rotate 160ms ease-out; }
+}

@@ -1,15 +1,25 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="light" data-type="software" data-motion data-radius="sharp" data-buttons="tonal">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="light dark">
-  <meta name="theme-color" content="#fafbfc" data-dark="#14181e">
-  <meta name="description" content="用可旋转的三维示意比较 Bambu Studio 常用切片参数，按中文原名、英文名或配置键查阅。">
+  <meta name="theme-color" content="#fafaf6" data-dark="#161c1a">
+  <meta name="description" content="按名称、别名或配置键查阅 Bambu Studio 切片设置，用交互演示与切片对照比较参数效果。">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="LayerLab · Bambu Studio 切片设置手册">
+  <meta property="og:description" content="按名称、别名或配置键查阅 Bambu Studio 切片设置，用交互演示与切片对照比较参数效果。">
+  <meta name="twitter:card" content="summary">
   <title>LayerLab · Bambu Studio 设置手册</title>
   <link rel="icon" type="image/svg+xml" sizes="any"
     data-light="%BASE_URL%mark-light.svg" data-dark="%BASE_URL%mark-dark.svg">
   <script>
+    if (location.protocol !== 'file:' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.classList.add('m-enter');
+      setTimeout(() => document.documentElement.classList.add('m-enter-done'), 700);
+    }
     {
       const storageKey = 'layerlab-theme';
       const systemDark = window.matchMedia?.('(prefers-color-scheme: dark)');
@@ -68,6 +78,7 @@
   </script>
 </head>
 <body>
+  <!-- software / green-black-bone / host / centred / nav-cards / footer-statement / close-type / dark-band / tonal / stack / sand / counter-rolls -->
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>
 </body>

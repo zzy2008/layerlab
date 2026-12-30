@@ -12,7 +12,7 @@ async function expectTheme(page, theme) {
   await expect(root).toHaveAttribute('data-theme', theme);
   await expect(root).toHaveCSS('color-scheme', theme);
   await expect(page.locator('meta[name="theme-color"]'))
-    .toHaveAttribute('content', theme === 'dark' ? '#14181e' : '#fafbfc');
+    .toHaveAttribute('content', theme === 'dark' ? '#161c1a' : '#fafaf6');
 }
 
 const parameterLinks = scope => scope.getByRole('link').and(
